@@ -15,6 +15,11 @@
           <li>Click a photo in the expanded view to zoom in at the cursor.</li>
           <li>Select a tag in the expanded view to see matching metas across countries.</li>
           <li>Practice a single country in Scout.</li>
+          <li>Click or tap a quiz photo to zoom in on a detail.</li>
+          <li>Drag the photo to explore it from edge to edge.</li>
+          <li>Scroll to zoom out and fit the whole photo in the quiz frame.</li>
+          <li>In fullscreen, zoom out to fit the photo’s height above the answers.</li>
+          <li>Select Reset zoom to restore the original view.</li>
           <li>Retry missed questions at the end of a round.</li>
           <li>Keep the photo in view while reviewing answers.</li>
           <li>Report outdated metas after answering.</li>
