@@ -1,13 +1,9 @@
 <template>
-    <nav class="app-bar h-[70px] w-full flex items-center px-4 relative overflow-hidden">
+    <nav :class="{ 'menu-visible': burgerMenuOpen || menuClosing }" @keydown.esc="burgerMenuOpen = false" class="app-bar h-[70px] w-full flex items-center px-4 relative overflow-hidden">
 
-        <button @click="burgerMenuOpen = !burgerMenuOpen"
-            class="z-[70] p-2  relative cursor-pointer focus:outline-none">
-            <img :src="burgerMenuOpen ? closeIcon : burgerIcon" alt="Menu" class="h-6 w-6" />
-        </button>
-        <div class="flex items-center h-full z-50 flex-1 transition-all duration-500">
+        <div class="flex items-center h-full z-50 min-w-0 flex-1 transition-all duration-500">
 
-            <div class="menu-actions flex items-center justify-center gap-6 overflow-hidden transition-all duration-500 ease-in-out h-full bg-white"
+            <div ref="menuPanel" id="header-menu" :inert="!burgerMenuOpen" class="menu-actions flex items-center justify-center gap-6 overflow-hidden transition-all duration-500 ease-in-out h-full bg-white"
                 :class="burgerMenuOpen ? 'flex-1 opacity-100 px-8' : 'w-0 opacity-1 px-0'">
                 <NuxtLink to="/newsletter"
                     class="text-base whitespace-nowrap h-full items-center flex hover:bg-black hover:text-white px-4">
@@ -39,7 +35,7 @@
                 to="/quizz"
                 class="pointer-events-auto px-8 py-1 transition-colors h-full flex items-center"
                 :class="route.path === '/quizz' ? 'bg-black text-white' : ''"
-            >Quizz</NuxtLink>
+            >Scout</NuxtLink>
         </div>
 
         <div class="z-[70]  pl-4 h-full flex items-center">
@@ -48,6 +44,10 @@
             </ClientOnly>
         </div>
 
+        <button :aria-expanded="burgerMenuOpen" aria-controls="header-menu" @click="burgerMenuOpen = !burgerMenuOpen"
+            class="z-[70] shrink-0 p-2 relative cursor-pointer focus:outline-none">
+            <img :src="burgerMenuOpen ? closeIcon : burgerIcon" alt="Menu" class="h-6 w-6" />
+        </button>
     </nav>
 </template>
 
@@ -59,6 +59,23 @@ import closeIcon from '@/assets/icons/close.svg'
 
 const burgerMenuOpen = ref(false)
 const route = useRoute()
+watch(() => route.fullPath, () => { burgerMenuOpen.value = false })
+const menuPanel = ref<HTMLElement | null>(null)
+const menuClosing = ref(false)
+
+watch(burgerMenuOpen, async (open, _, onCleanup) => {
+    menuClosing.value = !open
+    if (open) return
+
+    let cancelled = false
+    onCleanup(() => { cancelled = true })
+    await nextTick()
+    if (cancelled) return
+    // Wait for the actual clip or width transitions. Reduced motion has none.
+    const transitions = menuPanel.value?.getAnimations() ?? []
+    await Promise.allSettled(transitions.map(animation => animation.finished))
+    if (!cancelled) menuClosing.value = false
+})
 </script>
 
 <style scoped>
@@ -71,6 +88,44 @@ const route = useRoute()
     position: fixed;
     top: 0;
     border-bottom: 1px solid #e5e7eb;
+}
+
+/* Keep the transition on the persistent layout header, including route changes. */
+@media (prefers-reduced-motion: no-preference) {
+    .app-bar:not(.menu-visible) {
+        transition: background-color 320ms ease, color 320ms ease, border-color 320ms ease,
+            padding-inline 320ms ease, font-size 320ms ease;
+    }
+    .app-bar:not(.menu-visible) img {
+        transition: filter 320ms ease;
+    }
+    .app-bar:not(.menu-visible) .main-actions {
+        transition: gap 320ms ease;
+    }
+}
+
+.app-bar .main-actions a:not([aria-current="page"]):is(:hover, :focus-visible),
+.app-bar :deep(.user-menu button:is(:hover, :focus-visible)) {
+    background-color: var(--header-hover-bg, black);
+    color: var(--header-hover-text, white);
+    border-radius: 0;
+}
+
+/* Burger and close icon inherit the header contrast without a hover fill. */
+.app-bar :deep(.user-menu button), .app-bar > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+}
+.app-bar > button {
+    background: transparent;
+}
+
+.app-bar :deep(:is(a, button):focus-visible) {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
 }
 
 .menu-actions {
@@ -87,5 +142,41 @@ const route = useRoute()
 .transition-all {
     transition-property: all;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (max-width: 900px) {
+    .app-bar { font-size: 13px; padding-inline: 6px; }
+    .app-bar > div:last-of-type { padding-left: 0; }
+    .scoutr-logo { margin: 0; padding: 0; max-width: 100%; }
+    .scoutr-logo img { width: 23vw; height: auto; }
+    .main-actions { position: static; flex-shrink: 0; }
+    .main-actions a { padding-inline: 6px; }
+    .app-bar :deep(.user-menu button) { padding-inline: 5px; font-size: 12px; }
+    .app-bar { overflow: visible; }
+    .menu-actions {
+        width: 100%;
+        opacity: 1;
+        clip-path: inset(0 0 100%);
+        transition: clip-path 260ms cubic-bezier(.4, 0, .2, 1);
+        position: absolute;
+        inset: 100% 0 auto;
+        display: grid;
+        grid-template-columns: max-content;
+        justify-content: center;
+        gap: 4px;
+        height: auto;
+        max-height: calc(100dvh - 70px);
+        overflow-y: auto;
+        padding: 12px;
+        color: black;
+    }
+    .menu-actions.opacity-100 { clip-path: inset(0); }
+    .menu-actions a {
+        min-height: 44px;
+        justify-content: flex-start;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .app-bar .transition-all { transition: none; }
 }
 </style>

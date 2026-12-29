@@ -3,50 +3,129 @@
     <Transition name="fade" mode="out-in">
 
       <!-- ═══════════════════ SETUP ═══════════════════ -->
-      <div v-if="quizState === 'setup'" key="setup" class="max-w-2xl mx-auto py-12 px-4">
-        <p v-if="errorMsg" class="flex items-center gap-2 mb-6 text-sm text-red-600 font-medium">
-          <UIcon name="i-heroicons-x-circle" class="w-4 h-4 shrink-0" />
-          {{ errorMsg }}
-        </p>
+      <div v-if="quizState === 'setup'" key="setup" class="quiz-setup mx-auto w-[92%] max-w-6xl py-6 sm:py-12 lg:py-16 text-black">
+        <header class="mb-6 sm:mb-10">
+          <h1 class="text-4xl sm:text-6xl font-bold tracking-tight">Scout</h1>
+          <p class="mt-3 text-xl sm:text-2xl font-semibold">Train your geographical eye.</p>
+          <p class="mt-2 max-w-xl text-sm sm:text-base leading-relaxed text-neutral-600">
+            Explore the world through visual clues. Learn to recognize countries, landscapes and the details that make them unique.
+          </p>
+        </header>
 
-        <UCard class="shadow-sm rounded-none">
-          <div class="space-y-8 p-1">
-
-            <!-- Meta source -->
+        <div class="grid lg:grid-cols-2 lg:gap-x-16">
+          <div>
             <section>
-              <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
+              <h2 class="text-xl font-bold mb-3">
+                Destination
+              </h2>
+              <div class="flex flex-wrap gap-2">
+                <button
+                  v-for="s in SCOPE_OPTIONS"
+                  :key="s.value"
+                  class="scout-option"
+                  :aria-pressed="scope === s.value"
+                  @click="scope = s.value as ScopeType"
+                >{{ s.label }}</button>
+              </div>
+
+              <input v-if="scope !== 'all'" :key="scope" v-model="destinationSearch" type="search"
+                :aria-label="searchLabel" :placeholder="searchLabel"
+                class="mt-4 w-full h-11 border border-black rounded-none px-3 text-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black" />
+
+              <!-- Continent picker -->
+              <div v-if="scope === 'continents'" class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                <p v-if="!matchingContinents.length" role="status" class="col-span-full text-sm p-2">No continents found.</p>
+                <label
+                  v-for="cont in matchingContinents"
+                  :key="cont.code"
+                  class="flex items-center gap-2 px-3 py-2 border cursor-pointer transition-colors text-sm select-none"
+                  :class="selectedContinents.includes(cont.code)
+                    ? 'border-black bg-black text-white'
+                    : 'border-black hover:bg-neutral-100'"
+                >
+                  <input type="checkbox" :value="cont.code" v-model="selectedContinents" class="sr-only" />
+                  <span class="flex-1">{{ cont.label }}</span>
+                  <UIcon :class="{ invisible: !selectedContinents.includes(cont.code) }" name="i-heroicons-check" class="w-4 h-4 shrink-0" />
+                </label>
+              </div>
+              <p v-if="scope === 'continents' && selectedContinents.length === 0" class="text-xs text-neutral-700 mt-2">
+                Select at least one continent
+              </p>
+
+              <!-- Country picker -->
+              <div v-if="scope === 'countries'">
+                <p class="text-sm text-neutral-600 mt-4 mb-2">
+                  {{ selectedCountries.length }} selected · Other countries can appear as alternatives
+                </p>
+                <div class="grid grid-cols-2 gap-1 max-h-64 overflow-y-auto border p-2 bg-white">
+                  <p v-if="!matchingCountries.length" role="status" class="col-span-full text-sm p-2">No countries found.</p>
+                  <label
+                    v-for="c in matchingCountries"
+                    :key="c.code"
+                    class="flex items-center gap-2 px-2 py-1.5 cursor-pointer text-sm select-none"
+                    :class="selectedCountries.includes(c.code) ? 'bg-black text-white' : 'hover:bg-neutral-100'"
+                  >
+                    <input type="checkbox" :value="c.code" v-model="selectedCountries" class="accent-black shrink-0" />
+                    <span>{{ getFlag(c.code) }}</span>
+                    <span class="min-w-0 wrap-anywhere">{{ c.name }}</span>
+                  </label>
+                </div>
+              </div>
+              <p v-if="scope === 'countries' && !selectedCountries.length" class="text-xs text-neutral-700 mt-2">
+                Select at least one country
+              </p>
+            </section>
+            <section>
+              <h2 class="text-xl font-bold mb-3">
                 Meta source
               </h2>
-              <div class="flex gap-2">
+              <div class="flex flex-wrap gap-2">
                 <button
-                  class="px-4 py-2 border font-medium text-sm transition-colors"
-                  :class="!onlyMyMetas ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-700 hover:border-gray-400'"
+                  class="scout-option"
+                  :aria-pressed="!onlyMyMetas"
                   @click="onlyMyMetas = false"
-                >Discover other players' metas</button>
+                >All metas</button>
                 <button
-                  class="px-4 py-2 border font-medium text-sm transition-colors"
-                  :class="onlyMyMetas ? 'bg-black text-white border-black' : 'border-gray-200 text-gray-700 hover:border-gray-400'"
+                  class="scout-option"
+                  :aria-pressed="onlyMyMetas"
                   :disabled="!authStore.isLogged"
                   :title="!authStore.isLogged ? 'Sign in to use your own metas' : ''"
                   @click="onlyMyMetas = true"
                 >Only my metas</button>
               </div>
-              <p v-if="!authStore.isLogged" class="text-xs text-gray-400 mt-2">Sign in to use only your own metas</p>
+              <p v-if="!authStore.isLogged" class="text-xs text-neutral-600 mt-2"><button class="underline" @click="authStore.isLoginOpen = true">Sign in</button> to use only your own metas</p>
             </section>
-
-            <!-- Number of questions -->
+          </div>
+          <div>
+            <section v-if="availableTags.length > 0 || hasApprovedMetas">
+              <h2 class="text-xl font-bold mb-3">
+                Tags <span class="text-neutral-600 normal-case font-normal">(optional)</span>
+              </h2>
+              <div class="flex flex-wrap gap-2">
+                <button v-if="hasApprovedMetas" type="button" class="scout-option inline-flex items-center gap-1.5"
+                  :aria-pressed="approvedOnly" @click="approvedOnly = !approvedOnly">
+                  <img src="/favicon.svg" alt="" class="size-4 shrink-0 brightness-0" :class="{ invert: approvedOnly }" />
+                  Scoutr approved
+                </button>
+                <button
+                  v-for="tag in availableTags"
+                  :key="tag"
+                  class="scout-option"
+                  :aria-pressed="selectedTags.includes(tag)"
+                  @click="toggleTag(tag)"
+                >{{ tag }}</button>
+              </div>
+            </section>
             <section>
-              <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
+              <h2 class="text-xl font-bold mb-3">
                 Number of questions
               </h2>
               <div class="flex flex-wrap gap-2">
                 <button
                   v-for="n in PRESET_COUNTS"
                   :key="n"
-                  class="px-4 py-2 border font-medium text-sm transition-colors"
-                  :class="!isCustomCount && questionCount === n
-                    ? 'bg-black text-white border-black'
-                    : 'border-gray-200 text-gray-700 hover:border-gray-400'"
+                  class="scout-option"
+                  :aria-pressed="!isCustomCount && questionCount === n"
                   @click="() => { questionCount = n; isCustomCount = false }"
                 >{{ n }}</button>
                 <input
@@ -54,265 +133,167 @@
                   ref="customInput"
                   v-model.number="customCount"
                   type="number"
-                  min="2"
+                  min="1" aria-label="Custom question count"
                   max="50"
                   step="1"
-                  class="w-20 px-3 py-2 border border-black bg-black text-white text-sm font-medium focus:outline-none tabular-nums"
+                  class="min-h-11 w-20 px-3 py-2 border border-black bg-black text-white text-sm font-medium focus-visible:outline-offset-2 tabular-nums"
                   placeholder="e.g. 15"
                   @keydown="(e) => ['.', ',', 'e', 'E', '+', '-'].includes(e.key) && e.preventDefault()"
                 />
                 <button
                   v-else
-                  class="px-4 py-2 border font-medium text-sm transition-colors border-gray-200 text-gray-700 hover:border-gray-400"
+                  class="scout-option"
                   @click="() => { isCustomCount = true; nextTick(() => customInput?.focus()) }"
                 >Custom</button>
               </div>
             </section>
-
-            <!-- Scope -->
-            <section>
-              <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
-                Scope
-              </h2>
-              <div class="flex flex-wrap gap-2 mb-4">
-                <button
-                  v-for="s in SCOPE_OPTIONS"
-                  :key="s.value"
-                  class="px-4 py-2 border font-medium text-sm transition-colors"
-                  :class="scope === s.value
-                    ? 'bg-black text-white border-black'
-                    : 'border-gray-200 text-gray-700 hover:border-gray-400'"
-                  @click="scope = s.value as ScopeType"
-                >{{ s.label }}</button>
-              </div>
-
-              <!-- Continent picker -->
-              <div v-if="scope === 'continents'" class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                <label
-                  v-for="cont in CONTINENTS_LIST"
-                  :key="cont.code"
-                  class="flex items-center gap-2 px-3 py-2 border cursor-pointer transition-colors text-sm select-none"
-                  :class="selectedContinents.includes(cont.code)
-                    ? 'border-black bg-gray-50 font-medium'
-                    : 'border-gray-200 hover:border-gray-400'"
-                >
-                  <input type="checkbox" :value="cont.code" v-model="selectedContinents" class="sr-only" />
-                  <span class="flex-1">{{ cont.label }}</span>
-                  <UIcon v-if="selectedContinents.includes(cont.code)" name="i-heroicons-check" class="w-4 h-4 text-black shrink-0" />
-                </label>
-              </div>
-              <p v-if="scope === 'continents' && selectedContinents.length === 0" class="text-xs text-red-500 mt-2">
-                Select at least one continent
-              </p>
-
-              <!-- Country picker -->
-              <div v-if="scope === 'countries'">
-                <p class="text-xs text-gray-500 mb-2">
-                  {{ selectedCountries.length }} country/countries selected — minimum 4 required
-                </p>
-                <div class="grid grid-cols-2 gap-1 max-h-64 overflow-y-auto border p-2 bg-white">
-                  <label
-                    v-for="c in countries"
-                    :key="c.code"
-                    class="flex items-center gap-2 px-2 py-1.5 cursor-pointer hover:bg-gray-50 text-sm select-none"
-                    :class="selectedCountries.includes(c.code) ? 'font-medium' : 'text-gray-600'"
-                  >
-                    <input type="checkbox" :value="c.code" v-model="selectedCountries" class="border-gray-300 shrink-0" />
-                    <span>{{ getFlag(c.code) }}</span>
-                    <span class="truncate">{{ c.name }}</span>
-                  </label>
-                </div>
-              </div>
-              <p v-if="scope === 'countries' && selectedCountries.length > 0 && selectedCountries.length < 4" class="text-xs text-red-500 mt-2">
-                Select at least 4 countries
-              </p>
-            </section>
-
-            <!-- Tags -->
-            <section v-if="availableTags.length > 0">
-              <h2 class="text-xs font-semibold text-gray-400 uppercase tracking-widest mb-3">
-                Tags <span class="text-gray-300 normal-case font-normal">(optional)</span>
-              </h2>
-              <div class="flex flex-wrap gap-2">
-                <button
-                  v-for="tag in availableTags"
-                  :key="tag"
-                  class="px-3 py-1.5 border text-sm transition-colors"
-                  :class="selectedTags.includes(tag)
-                    ? 'bg-black text-white border-black'
-                    : 'border-gray-200 text-gray-600 hover:border-gray-400'"
-                  @click="toggleTag(tag)"
-                >{{ tag }}</button>
-              </div>
-            </section>
           </div>
+        </div>
 
-          <template #footer>
-            <div class="flex justify-between items-center flex-row-reverse">
-              <UButton
-                size="lg"
-                color="neutral"
-                :loading="loading"
-                :disabled="!canStart"
-                trailing-icon="i-heroicons-arrow-right"
-                @click="startQuiz"
-              >
-                Start quiz
-              </UButton>
-            </div>
-          </template>
-        </UCard>
+        <footer class="flex flex-col sm:flex-row gap-4 sm:items-center justify-between border-t border-black pt-5 sm:pt-7">
+          <p class="text-sm flex-1 min-w-32" role="status">
+            <template v-if="metaStore.loading">Loading photos…</template>
+            <template v-else-if="metaStore.error">Could not load photos. <button class="underline" @click="metaStore.fetchMetas()">Retry</button></template>
+            <template v-else-if="eligibleMetas.length">{{ eligibleMetas.length }} available · {{ roundSize }} {{ roundSize === 1 ? 'question' : 'questions' }} this round</template>
+            <template v-else>No photos match. Try other filters.</template>
+          </p>
+          <button class="flex items-center justify-center gap-6 bg-black text-white font-semibold px-7 py-4 cursor-pointer hover:bg-neutral-800"
+            :disabled="!canStart" @click="startQuiz">
+            Start scouting <span aria-hidden="true">→</span>
+          </button>
+        </footer>
       </div>
 
       <!-- ═══════════════════ PLAYING ═══════════════════ -->
-      <div v-else-if="quizState === 'playing'" key="playing" class="flex flex-col bg-gray-50" style="height: calc(100vh - 70px);">
-        <!-- Header -->
-        <header class="flex items-center justify-between px-6 py-3 bg-white border-b shadow-sm shrink-0">
-          <button
-            class="text-sm text-gray-400 hover:text-black transition-colors"
-            @click="quizState = 'setup'"
-          >← Quit</button>
-          <h1 class="text-base font-semibold">Guess the country !</h1>
-          <div class="flex items-center gap-2">
-            <span class="text-sm font-medium tabular-nums">
-              {{ currentIndex + 1 }}<span class="text-gray-400">/{{ totalQuestions }}</span>
-            </span>
-            <button
+      <div v-else-if="quizState === 'playing'" key="playing" class="quiz-play relative flex flex-col bg-white text-black" :class="{ expanded: fullscreenOpen }">
+        <Transition name="fade">
+          <div
+            v-if="fullscreenOpen"
+            class="absolute inset-0 overflow-hidden bg-white"
+            @wheel.self="lbEvents.wheel"
+          >
+            <!-- Image -->
+            <img
               v-if="currentQuestion?.meta.image_url"
-              class="flex items-center text-gray-400 hover:text-black transition-colors"
-              aria-label="Fullscreen"
-              @click="fullscreenOpen = true"
-            >
-              <UIcon name="i-heroicons-arrows-pointing-out" class="w-4 h-4" />
-            </button>
+              :src="currentQuestion.meta.image_url"
+              alt=""
+              ref="lbPhoto" class="quiz-photo"
+              :style="lbStyle"
+              v-on="lbEvents"
+              draggable="false"
+            />
+
+            <button class="absolute left-2 top-3 min-h-11 px-2 bg-black/70 text-white" aria-label="Quit quiz" @click="quitQuiz">← Quit</button>
+            <div class="absolute top-3 right-3 flex items-center gap-2 backdrop-blur-sm bg-black/50 px-3 py-1.5">
+              <span class="text-base font-medium tabular-nums text-white/80">
+                {{ currentIndex + 1 }}<span class="text-white/50">/{{ totalQuestions }}</span>
+              </span>
+              <button aria-label="Exit fullscreen" class="grid size-11 place-items-center bg-white cursor-pointer hover:ring-2 hover:ring-black" @click.stop="closeFullscreen">
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.25"><path d="M20 4l-6 6m0-6v6h6M4 20l6-6m-6 0h6v6" /></svg>
+              </button>
+            </div>
+            <button v-if="lbScale !== 1" class="absolute top-4 left-1/2 -translate-x-1/2 text-xs text-white/70 bg-black/40 px-3 py-1 hover:text-white" @click.stop="lbReset" style="min-height:44px">Reset zoom</button>
           </div>
+        </Transition>
+
+        <header class="quiz-heading">
+          <button type="button" class="min-h-11 min-w-11 justify-self-start cursor-pointer hover:underline" aria-label="Quit quiz" @click="quitQuiz">
+            <span class="hidden sm:inline">← Quit quiz</span><span class="sm:hidden">← Quit</span>
+          </button>
+          <h1 class="font-bold text-center">Guess the country !</h1>
+          <span class="justify-self-end tabular-nums">{{ currentIndex + 1 }}/{{ totalQuestions }}</span>
         </header>
 
-        <!-- Progress bar -->
-        <div class="h-1 bg-gray-100 shrink-0">
-          <div
-            class="h-full bg-black transition-all duration-700 ease-out"
-            :style="{ width: progressPct + '%' }"
-          />
-        </div>
-
         <!-- Question -->
-        <div class="flex-1 flex flex-col px-8 pb-6 overflow-hidden min-h-0">
+        <div class="quiz-column relative flex-1 flex flex-col mx-auto min-h-0">
           <div class="flex-1 flex flex-col min-h-0">
             <Transition name="slide-question" mode="out-in">
               <div :key="currentIndex" class="flex-1 flex flex-col min-h-0">
 
                 <!-- Image -->
                 <div
-                  class="relative bg-white overflow-hidden border-2 border-black group flex-1 min-h-0"
-                  :style="{ cursor: inlineDragging ? 'grabbing' : inlineScale > 1 ? 'grab' : 'zoom-in' }"
-                  @wheel.prevent="onInlineWheel"
-                  @mousedown="onInlineMouseDown"
-                  @mousemove="onInlineMouseMove"
-                  @mouseup="onInlineMouseUp"
-                  @mouseleave="onInlineMouseUp"
+                  class="quiz-frame relative bg-white overflow-hidden border-2 border-black group flex-1 min-h-0"
+                  @wheel.self="inlineEvents.wheel"
                 >
                   <img
                     v-if="currentQuestion?.meta.image_url"
                     :src="currentQuestion.meta.image_url"
                     alt="Guess this country"
-                    class="w-full h-full object-cover"
-                    :style="{ transform: `scale(${inlineScale}) translate(${inlineTranslateX / inlineScale}px, ${inlineTranslateY / inlineScale}px)`, transformOrigin: 'center center', transition: inlineDragging ? 'none' : 'transform 0.15s ease' }"
+                    ref="inlinePhoto" class="quiz-photo"
+                    :style="inlineStyle"
+                    v-on="inlineEvents"
                     draggable="false"
                     loading="eager"
                   />
-                  <div v-else class="w-full h-full flex flex-col items-center justify-center text-gray-300 gap-2">
+                  <div v-else class="w-full h-full flex flex-col items-center justify-center text-neutral-600 gap-2">
                     <UIcon name="i-heroicons-photo" class="w-16 h-16" />
                     <span class="text-sm">Image not available</span>
                   </div>
+                  <button
+                    v-if="currentQuestion?.meta.image_url"
+                    type="button" aria-label="Fullscreen"
+                    class="absolute top-2 right-2 grid size-11 place-items-center bg-white hover:ring-2 hover:ring-black cursor-pointer"
+                    @mousedown.stop @click.stop="fullscreenOpen = true"
+                  >
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.25"><path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" /></svg>
+                  </button>
                   <!-- Reset zoom -->
                   <button
-                    v-if="inlineScale > 1"
+                    v-if="inlineScale !== 1"
                     class="absolute top-3 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 z-10"
                     @click.stop="inlineReset"
-                  >Reset zoom</button>
+                   style="min-height:44px">Reset zoom</button>
                 </div>
 
-                <!-- Titre -->
-                <p v-if="currentQuestion?.meta.name || currentQuestion?.meta.title" class="text-xl font-semibold text-gray-800 mt-4 mb-1 shrink-0 max-w-2xl mx-auto w-full">
-                  {{ currentQuestion?.meta.name || currentQuestion?.meta.title }}
-                </p>
-
-                <!-- Choices -->
-                <div class="grid grid-cols-2 gap-3 shrink-0 mt-2 max-w-2xl mx-auto w-full">
-                  <button
-                    v-for="choice in currentQuestion?.choices"
-                    :key="choice.code"
-                    class="flex items-center gap-3 px-4 py-4 text-left transition-all duration-200 font-medium text-sm border-2 border-black -mt-px -mr-px"
-                    :class="getChoiceClass(choice.code)"
-                    :disabled="answered"
-                    @click="selectAnswer(choice.code)"
-                  >
-                    <span class="text-xl shrink-0">{{ getFlag(choice.code) }}</span>
-                    <span class="flex-1">{{ choice.name }}</span>
-                    <UIcon
-                      v-if="answered && choice.code === currentQuestion?.correctCode"
-                      name="i-heroicons-check-circle-solid"
-                      class="shrink-0 w-5 h-5 text-green-600"
-                    />
-                    <UIcon
-                      v-else-if="answered && choice.code === selectedAnswer && choice.code !== currentQuestion?.correctCode"
-                      name="i-heroicons-x-circle-solid"
-                      class="shrink-0 w-5 h-5 text-red-500"
-                    />
-                  </button>
-                </div>
-
-                <!-- Feedback + navigation -->
-                <Transition name="fade-up">
-                  <div v-if="answered" class="space-y-3 pt-1 shrink-0 max-w-2xl mx-auto w-full">
-
-                    <!-- Correctness banner -->
-                    <p
-                      class="text-sm font-medium"
-                      :class="lastAnswerCorrect ? 'text-green-600' : 'text-red-500'"
-                    >
-                      {{ lastAnswerCorrect ? '✓ Correct!' : `✗ It was ${currentQuestion?.correctName}` }}
-                    </p>
-
-                    <!-- Meta description card -->
-                    <div
-                      v-if="currentQuestion?.meta.title || currentQuestion?.meta.description"
-                      class="border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700 space-y-1"
-                    >
-                      <p v-if="currentQuestion.meta.title" class="font-semibold text-gray-900">
-                        {{ currentQuestion.meta.title }}
-                      </p>
-                      <p v-if="currentQuestion.meta.description" class="leading-relaxed text-gray-500">
-                        {{ currentQuestion.meta.description }}
-                      </p>
+                <div ref="quizControls" class="quiz-controls relative isolate flex flex-col shrink-0">
+                  <div class="quiz-caption flex items-center justify-between gap-2 text-sm">
+                    <div v-if="answered" class="flex min-w-0 items-center gap-3">
+                      <strong class="truncate">{{ currentQuestion?.meta.name || currentQuestion?.meta.title }}</strong>
+                      <span v-if="currentQuestion?.meta.scoutr === true" class="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
+                        <img src="/favicon.svg" alt="" class="size-4 brightness-0" :class="{ invert: fullscreenOpen }" />
+                        Scoutr Approved
+                      </span>
                     </div>
-
-                    <!-- Rating -->
-                    <StarRating
-                      v-if="currentQuestion?.meta.id"
-                      :meta-id="currentQuestion.meta.id"
-                      :is-logged-in="authStore.isLogged"
-                    />
-
-                    <!-- Navigation -->
-                    <div class="flex justify-end">
-                      <UButton
-                        v-if="currentIndex < totalQuestions - 1"
-                        color="neutral"
-                        trailing-icon="i-heroicons-arrow-right"
-                        @click="nextQuestion"
-                      >Next</UButton>
-                      <UButton
-                        v-else
-                        color="neutral"
-                        trailing-icon="i-heroicons-flag"
-                        @click="showResults"
-                      >Results</UButton>
-                    </div>
-
+                    <span v-if="reportWarning" role="status" class="text-xs shrink-0">⚠ {{ reportWarning }}</span>
                   </div>
-                </Transition>
+                  <!-- Choices -->
+                  <div class="quiz-choices grid grid-cols-2 shrink-0">
+                    <button
+                      v-for="choice in currentQuestion?.choices"
+                      :key="choice.code"
+                      class="flex items-center gap-2 text-left transition-colors border-2"
+                      :class="getChoiceClass(choice.code)"
+                      :disabled="answered"
+                      @click="selectAnswer(choice.code)"
+                    >
+                      <span class="text-xl shrink-0">{{ getFlag(choice.code) }}</span>
+                      <span class="flex-1">{{ choice.name }}</span>
+                      <span class="w-4 shrink-0 text-xl font-bold" aria-hidden="true">{{ !answered ? '' : choice.code === currentQuestion?.correctCode ? '✓' : choice.code === selectedAnswer ? '×' : '' }}</span>
+                    </button>
+                  </div>
+
+                  <div class="feedback-slot">
+                    <div v-if="answered && currentQuestion" class="quiz-feedback">
+                      <div class="flex items-center justify-between gap-2">
+                        <p role="status" class="text-sm font-bold">
+                          {{ lastAnswerCorrect ? '✓ Correct!' : `× Incorrect. It was ${currentQuestion.correctName}` }}
+                        </p>
+                        <button class="quiz-next shrink-0" @click="currentIndex < totalQuestions - 1 ? nextQuestion() : showResults()">
+                          {{ currentIndex < totalQuestions - 1 ? 'Next' : 'Results' }} <span aria-hidden="true">→</span>
+                        </button>
+                      </div>
+                      <div class="flex min-h-0 flex-col gap-2 overflow-y-auto text-sm">
+                        <MetaDescription v-if="currentQuestion.meta.description" :meta="currentQuestion.meta" class="shrink-0 wrap-anywhere text-[16px] lg:text-[18px] leading-[1.45]" />
+                        <div class="mt-auto flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
+                          <NuxtLink :to="learnLink(currentQuestion)" target="_blank" rel="noopener" class="underline">Learn this meta ↗</NuxtLink>
+                          <StarRating :key="currentQuestion.meta.id" :meta-id="currentQuestion.meta.id" :is-logged-in="authStore.isLogged" />
+                          <OutdatedReport :status="reportStatus" @report="submitReport" />
+                        </div>
+                      </div>
+                    </div>
+                    <p v-else class="text-sm text-center pt-4">Click or tap to zoom · Drag to explore</p>
+                  </div>
+                </div>
 
               </div>
             </Transition>
@@ -321,12 +302,12 @@
       </div>
 
       <!-- ═══════════════════ RESULTS ═══════════════════ -->
-      <div v-else-if="quizState === 'results'" key="results" class="flex flex-col bg-gray-50" style="height: calc(100vh - 70px);">
+      <div v-else-if="quizState === 'results'" key="results" class="quiz-results flex flex-col bg-white" style="height: calc(100dvh - 70px);">
         <!-- Score header -->
         <div class="text-center py-6 px-4 shrink-0 bg-white border-b border-gray-100">
           <div class="inline-flex items-baseline gap-1 mb-2">
             <span class="text-7xl font-black tabular-nums">{{ score }}</span>
-            <span class="text-3xl text-gray-400 font-bold">/{{ totalQuestions }}</span>
+            <span class="text-3xl text-neutral-600 font-bold">/{{ totalQuestions }}</span>
           </div>
           <p class="text-2xl mb-1">{{ resultEmoji }}</p>
           <p class="text-gray-500 text-sm">{{ resultMessage }}</p>
@@ -334,28 +315,24 @@
 
         <!-- Scrollable list -->
         <div class="flex-1 overflow-y-auto min-h-0 px-4 py-2 max-w-2xl mx-auto w-full">
-          <ul class="divide-y divide-gray-100 bg-white border border-gray-100 shadow-sm">
+          <ul class="divide-y divide-black bg-white border-2 border-black">
             <li
               v-for="(q, i) in questions"
               :key="i"
               class="flex items-center gap-3 px-4 py-3"
             >
-              <span class="text-lg w-6 text-center shrink-0">{{ q.isCorrect ? '✅' : '❌' }}</span>
-              <div
-                class="w-14 h-10 overflow-hidden shrink-0 bg-gray-100"
-                :class="q.meta.image_url ? 'cursor-zoom-in' : ''"
-                @click="q.meta.image_url && (lightboxUrl = q.meta.image_url, lightboxOpen = true)"
-              >
+              <span class="text-lg w-6 text-center shrink-0">{{ q.isCorrect ? '✓' : '×' }}</span>
+              <NuxtLink :to="learnLink(q)" aria-label="Learn this meta" class="w-14 h-10 overflow-hidden shrink-0 bg-gray-100">
                 <img
                   v-if="q.meta.image_url"
                   :src="q.meta.image_url"
                   alt=""
                   class="w-full h-full object-cover hover:opacity-80 transition-opacity"
                 />
-              </div>
+              </NuxtLink>
               <div class="flex-1 min-w-0">
                 <p class="text-sm font-medium">{{ getFlag(q.correctCode) }} {{ q.correctName }}</p>
-                <p v-if="!q.isCorrect && q.userAnswer" class="text-xs text-gray-400">
+                <p v-if="!q.isCorrect && q.userAnswer" class="text-sm text-neutral-700 line-through">
                   Your answer: {{ getFlag(q.userAnswer) }} {{ getCountryName(q.userAnswer) }}
                 </p>
               </div>
@@ -365,13 +342,14 @@
 
         <!-- Footer buttons -->
         <div class="shrink-0 bg-white border-t border-gray-100 px-4 py-4">
-          <div class="flex justify-between gap-3 max-w-2xl mx-auto w-full">
+          <div class="flex flex-wrap justify-between gap-3 max-w-2xl mx-auto w-full">
             <UButton
               variant="outline"
               color="neutral"
               leading-icon="i-heroicons-arrow-left"
-              @click="quizState = 'setup'"
+              @click="() => { quizState = 'setup' }"
             >Change settings</UButton>
+            <button v-if="score < totalQuestions" class="border border-black px-3 min-h-11 font-semibold text-sm" @click="retryMistakes">Retry mistakes</button>
             <UButton
               color="neutral"
               leading-icon="i-heroicons-arrow-path"
@@ -384,110 +362,20 @@
 
     </Transition>
 
-    <!-- ═══════════════════ FULLSCREEN ═══════════════════ -->
-    <Transition name="fade">
-      <div
-        v-if="fullscreenOpen"
-        class="fixed z-50 overflow-hidden"
-        style="top: 70px; left: 0; right: 0; bottom: 0;"
-        :style="{ cursor: lbDragging ? 'grabbing' : lbScale > 1 ? 'grab' : 'zoom-in' }"
-        @wheel.prevent="onLbWheel"
-        @mousedown="onLbMouseDown"
-        @mousemove="onLbMouseMove"
-        @mouseup="onLbMouseUp"
-        @mouseleave="onLbMouseUp"
-      >
-        <!-- Image -->
-        <img
-          v-if="currentQuestion?.meta.image_url"
-          :src="currentQuestion.meta.image_url"
-          alt=""
-          class="w-full h-full object-cover select-none"
-          :style="{ transform: `scale(${lbScale}) translate(${lbTranslateX / lbScale}px, ${lbTranslateY / lbScale}px)`, transformOrigin: 'center center', transition: lbDragging ? 'none' : 'transform 0.15s ease' }"
-          draggable="false"
-        />
-
-        <!-- Overlay bas : boutons + feedback -->
-        <div
-          class="absolute bottom-0 left-0 right-0 px-6 pb-6 transition-all duration-300"
-          :class="answered ? 'bg-black/70 backdrop-blur-sm' : ''"
-          @click.stop @wheel.stop @mousedown.stop
-        >
-          <!-- Nom de la meta -->
-          <div v-if="currentQuestion?.meta.name || currentQuestion?.meta.title" class="max-w-2xl mx-auto w-full pt-4 pb-2">
-            <p class="text-xl font-semibold text-white" :class="answered ? '' : 'inline-block px-3 py-1 backdrop-blur-sm bg-black/70'">
-              {{ currentQuestion?.meta.name || currentQuestion?.meta.title }}
-            </p>
-          </div>
-          <div v-else class="pt-4" />
-
-          <!-- Boutons -->
-          <div class="grid grid-cols-2 gap-3 max-w-2xl mx-auto w-full">
-            <button
-              v-for="choice in currentQuestion?.choices"
-              :key="choice.code"
-              class="flex items-center gap-3 px-4 py-4 text-left transition-all duration-200 font-medium text-base border-2 text-white backdrop-blur-md bg-black/65"
-              :class="getFsChoiceClass(choice.code)"
-              :disabled="answered"
-              @click="selectAnswer(choice.code)"
-            >
-              <span class="text-xl shrink-0">{{ getFlag(choice.code) }}</span>
-              <span class="flex-1">{{ choice.name }}</span>
-              <UIcon v-if="answered && choice.code === currentQuestion?.correctCode" name="i-heroicons-check-circle-solid" class="shrink-0 w-5 h-5 text-green-400" />
-              <UIcon v-else-if="answered && choice.code === selectedAnswer && choice.code !== currentQuestion?.correctCode" name="i-heroicons-x-circle-solid" class="shrink-0 w-5 h-5 text-red-400" />
-            </button>
-          </div>
-
-          <!-- Feedback : toujours présent pour réserver la hauteur -->
-          <div class="max-w-2xl mx-auto w-full overflow-hidden transition-all duration-300" :style="answered ? 'max-height: 500px; opacity: 1' : 'max-height: 0; opacity: 0'">
-            <div class="space-y-2 py-3">
-              <p class="text-sm font-medium" :class="lastAnswerCorrect ? 'text-green-400' : 'text-red-400'">
-                {{ lastAnswerCorrect ? '✓ Correct!' : `✗ It was ${currentQuestion?.correctName}` }}
-              </p>
-              <div v-if="currentQuestion?.meta.description" class="text-sm text-white/80 leading-relaxed">
-                {{ currentQuestion?.meta.description }}
-              </div>
-              <StarRating
-                v-if="currentQuestion?.meta.id"
-                :meta-id="currentQuestion.meta.id"
-                :is-logged-in="authStore.isLogged"
-              />
-              <div class="flex justify-end pb-1">
-                <button
-                  v-if="currentIndex < totalQuestions - 1"
-                  class="flex items-center gap-2 border-2 border-white text-white px-5 py-2 text-xs font-semibold uppercase tracking-widest hover:bg-white hover:text-black transition-colors"
-                  @click="nextQuestion"
-                >
-                  Next <UIcon name="i-heroicons-arrow-right" class="w-4 h-4" />
-                </button>
-                <button
-                  v-else
-                  class="flex items-center gap-2 border-2 border-white bg-white text-black px-5 py-2 text-xs font-semibold uppercase tracking-widest hover:bg-transparent hover:text-white transition-colors"
-                  @click="showResults"
-                >
-                  Results <UIcon name="i-heroicons-flag" class="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Compteur + bouton fermer -->
-        <div class="absolute top-3 right-3 flex items-center gap-2 backdrop-blur-sm bg-black/50 px-3 py-1.5">
-          <span class="text-base font-medium tabular-nums text-white/80">
-            {{ currentIndex + 1 }}<span class="text-white/50">/{{ totalQuestions }}</span>
-          </span>
-          <button class="flex items-center text-white/80 hover:text-white transition-colors" @click.stop="closeFullscreen">
-            <UIcon name="i-heroicons-arrows-pointing-in" class="w-5 h-5" />
-          </button>
-        </div>
-        <button v-if="lbScale > 1" class="absolute top-4 left-1/2 -translate-x-1/2 text-xs text-white/70 bg-black/40 px-3 py-1 hover:text-white" @click.stop="lbReset">Reset zoom</button>
+    <dialog ref="quitDialog" class="m-auto bg-white text-black border border-black p-6 backdrop:bg-black/50" aria-labelledby="quit-title" @cancel.prevent="resolveQuit(false)">
+      <h2 id="quit-title" class="text-xl font-bold">Leave this quiz?</h2>
+      <p class="my-4">Your progress will be lost.</p>
+      <div class="flex gap-3">
+        <button autofocus class="border border-black px-4 min-h-11" @click="resolveQuit(false)">Keep playing</button>
+        <button class="bg-black text-white px-4 min-h-11" @click="resolveQuit(true)">Leave quiz</button>
       </div>
-    </Transition>
+    </dialog>
   </div>
 </template>
 
 <script setup lang="ts">
+import { onBeforeRouteLeave } from 'vue-router'
+import { isQuizMeta } from '~/lib/quizEligibility'
 import { countries } from '~/data/countries'
 import { useAuthStore } from '~/stores/auth'
 import type { Meta } from '~/types/meta'
@@ -540,100 +428,51 @@ const authStore = useAuthStore()
 const onlyMyMetas = ref(false)
 const quizState = ref<'setup' | 'playing' | 'results'>('setup')
 const loading = ref(false)
-const errorMsg = ref<string | null>(null)
-const lightboxOpen = ref(false)
-const lightboxUrl = ref('')
+const quitDialog = ref<HTMLDialogElement>()
+let pendingQuit: ((ok: boolean) => void) | undefined
+function confirmQuit() {
+  if (quizState.value !== 'playing') return true
+  if (pendingQuit || !quitDialog.value) return false
+  quitDialog.value.showModal()
+  return new Promise<boolean>(resolve => { pendingQuit = resolve })
+}
+function resolveQuit(ok: boolean) {
+  quitDialog.value?.close()
+  pendingQuit?.(ok)
+  pendingQuit = undefined
+}
+async function quitQuiz() {
+  if (await confirmQuit()) {
+    closeFullscreen()
+    quizState.value = 'setup'
+  }
+}
+onBeforeRouteLeave(() => confirmQuit())
+function preventUnload(event: BeforeUnloadEvent) {
+  if (quizState.value === 'playing') event.preventDefault()
+}
+const learnLink = (q: QuizQuestion) => ({ path: '/country/' + q.correctCode, query: { meta: q.meta.id } })
 const fullscreenOpen = ref(false)
-const lbScale = ref(1)
-const lbTranslateX = ref(0)
-const lbTranslateY = ref(0)
-const lbDragging = ref(false)
-let lbDragStart = { x: 0, y: 0, tx: 0, ty: 0 }
-let lbHadDrag = false
+const quizControls = shallowRef<HTMLElement | null>(null)
+const { photo: lbPhoto, scale: lbScale, style: lbStyle, events: lbEvents, reset: lbReset } = useQuizZoom(quizControls)
+const { photo: inlinePhoto, scale: inlineScale, style: inlineStyle, events: inlineEvents, reset: inlineReset } = useQuizZoom()
 
-const inlineScale = ref(1)
-const inlineTranslateX = ref(0)
-const inlineTranslateY = ref(0)
-const inlineDragging = ref(false)
-let inlineDragStart = { x: 0, y: 0, tx: 0, ty: 0 }
-let inlineHadDrag = false
-
-function lbReset() {
-  lbScale.value = 1
-  lbTranslateX.value = 0
-  lbTranslateY.value = 0
-}
-function closeLightbox() {
-  lightboxOpen.value = false
-  lbReset()
-}
 function closeFullscreen() {
   fullscreenOpen.value = false
   lbReset()
 }
-function getFsChoiceClass(code: string) {
-  if (!answered.value) return 'border-white/30 hover:border-white hover:bg-white/10'
-  if (code === currentQuestion.value?.correctCode) return 'border-green-400 bg-green-400/20'
-  if (code === selectedAnswer.value) return 'border-red-400 bg-red-400/20'
-  return 'border-white/20 opacity-50'
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && !pendingQuit && fullscreenOpen.value) closeFullscreen()
 }
-function onLbOverlayClick() {
-  if (lbHadDrag) { lbHadDrag = false; return }
-  closeLightbox()
-}
-function onLbWheel(e: WheelEvent) {
-  const delta = e.deltaY > 0 ? 0.9 : 1.1
-  lbScale.value = Math.min(8, Math.max(1, lbScale.value * delta))
-  if (lbScale.value === 1) { lbTranslateX.value = 0; lbTranslateY.value = 0 }
-}
-function onLbMouseDown(e: MouseEvent) {
-  if (lbScale.value <= 1) return
-  lbDragging.value = true
-  lbHadDrag = false
-  lbDragStart = { x: e.clientX, y: e.clientY, tx: lbTranslateX.value, ty: lbTranslateY.value }
-}
-function onLbMouseMove(e: MouseEvent) {
-  if (!lbDragging.value) return
-  lbHadDrag = true
-  lbTranslateX.value = lbDragStart.tx + (e.clientX - lbDragStart.x)
-  lbTranslateY.value = lbDragStart.ty + (e.clientY - lbDragStart.y)
-}
-function onLbMouseUp() {
-  lbDragging.value = false
-}
-
-function inlineReset() {
-  inlineScale.value = 1
-  inlineTranslateX.value = 0
-  inlineTranslateY.value = 0
-}
-function onInlineWheel(e: WheelEvent) {
-  const delta = e.deltaY > 0 ? 0.9 : 1.1
-  inlineScale.value = Math.min(8, Math.max(1, inlineScale.value * delta))
-  if (inlineScale.value === 1) { inlineTranslateX.value = 0; inlineTranslateY.value = 0 }
-}
-function onInlineMouseDown(e: MouseEvent) {
-  if (inlineScale.value <= 1) return
-  inlineDragging.value = true
-  inlineHadDrag = false
-  inlineDragStart = { x: e.clientX, y: e.clientY, tx: inlineTranslateX.value, ty: inlineTranslateY.value }
-}
-function onInlineMouseMove(e: MouseEvent) {
-  if (!inlineDragging.value) return
-  inlineHadDrag = true
-  inlineTranslateX.value = inlineDragStart.tx + (e.clientX - inlineDragStart.x)
-  inlineTranslateY.value = inlineDragStart.ty + (e.clientY - inlineDragStart.y)
-}
-function onInlineMouseUp() {
-  inlineDragging.value = false
-}
-
-const onKeydown = (e: KeyboardEvent) => { if (e.key === 'Escape') closeLightbox() }
-onMounted(async () => {
+onMounted(() => {
   window.addEventListener('keydown', onKeydown)
-  if (metaStore.list.length === 0) await metaStore.fetchMetas()
+  window.addEventListener('beforeunload', preventUnload)
+  metaStore.fetchMetas()
 })
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onUnmounted(() => {
+  window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('beforeunload', preventUnload)
+})
 
 // Config
 const questionCount = ref<number>(10)
@@ -641,9 +480,24 @@ const isCustomCount = ref(false)
 const customCount = ref<number>(10)
 const customInput = ref<HTMLInputElement | null>(null)
 const scope = ref<ScopeType>('all')
+const destinationSearch = ref('')
+const searchLabel = computed(() => scope.value === 'countries' ? 'Search countries' : 'Search continents')
+const normalizeDestination = (value: string) => value.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const searchTerm = computed(() => normalizeDestination(destinationSearch.value))
+const matchingCountries = computed(() => countries.filter(c => normalizeDestination(c.name).includes(searchTerm.value)))
+const matchingContinents = computed(() => CONTINENTS_LIST.filter(c => normalizeDestination(c.label).includes(searchTerm.value)))
+watch(scope, () => { destinationSearch.value = '' })
 const selectedContinents = ref<string[]>([])
 const selectedCountries = ref<string[]>([])
 const selectedTags = ref<string[]>([])
+const approvedOnly = ref(false)
+const hasApprovedMetas = computed(() => metaStore.list.some(meta => meta.scoutr === true && isQuizMeta(meta)))
+const practiceCode = String(useRoute().query.country || '').toUpperCase()
+if (countries.some(c => c.code === practiceCode)) {
+  selectedCountries.value = [practiceCode]
+  scope.value = 'countries'
+}
+watch(() => authStore.isLogged, logged => { if (!logged) onlyMyMetas.value = false })
 
 function toggleTag(tag: string) {
   const idx = selectedTags.value.indexOf(tag)
@@ -660,7 +514,7 @@ const answered = ref(false)
 // ─── Computed ─────────────────────────────────────────────────────────────────
 
 const effectiveCount = computed(() =>
-  isCustomCount.value ? Math.max(2, Math.min(50, customCount.value || 10)) : questionCount.value
+  isCustomCount.value ? Math.max(1, Math.min(50, Math.trunc(customCount.value || 1))) : questionCount.value
 )
 
 const availableTags = computed(() => {
@@ -674,21 +528,34 @@ const availableTags = computed(() => {
 })
 
 const currentQuestion = computed<QuizQuestion | undefined>(() => questions.value[currentIndex.value])
+const { status: reportStatus, submit: submitReport } = useOutdatedReport(
+  () => quizState.value === 'playing' && answered.value ? currentQuestion.value?.meta : undefined,
+  () => authStore.user?.id,
+)
+const reportWarning = computed(() => {
+  const count = currentQuestion.value?.meta.outdated_reports ?? 0
+  return count > 0 ? `Reported as outdated ${count} ${count === 1 ? 'time' : 'times'}` : ''
+})
 const totalQuestions = computed(() => questions.value.length)
 const score = computed(() => questions.value.filter(q => q.isCorrect === true).length)
-const progressPct = computed(() =>
-  totalQuestions.value > 0 ? (currentIndex.value / totalQuestions.value) * 100 : 0
-)
+
 const lastAnswerCorrect = computed(() =>
   answered.value && selectedAnswer.value === currentQuestion.value?.correctCode
 )
 
-const canStart = computed(() => {
-  if (loading.value) return false
-  if (scope.value === 'continents' && selectedContinents.value.length === 0) return false
-  if (scope.value === 'countries' && selectedCountries.value.length < 4) return false
-  return true
-})
+const scopeCodes = computed(() => new Set(countries.filter(c =>
+  scope.value === 'all' || (scope.value === 'countries'
+    ? selectedCountries.value.includes(c.code)
+    : selectedContinents.value.includes(c.continent))
+).map(c => c.code)))
+const eligibleMetas = computed(() => metaStore.list.filter(meta =>
+  isQuizMeta(meta) && scopeCodes.value.has(meta.country_code!) &&
+  (!onlyMyMetas.value || meta.user_id === authStore.user?.id) &&
+  (!approvedOnly.value || meta.scoutr === true) &&
+  (!selectedTags.value.length || selectedTags.value.some(t => Array.isArray(meta.tags) && meta.tags.includes(t)))
+))
+const roundSize = computed(() => Math.min(effectiveCount.value, eligibleMetas.value.length))
+const canStart = computed(() => !loading.value && !metaStore.loading && !metaStore.error && roundSize.value > 0)
 
 const resultEmoji = computed(() => {
   const pct = totalQuestions.value > 0 ? (score.value / totalQuestions.value) * 100 : 0
@@ -723,7 +590,7 @@ function shuffle<T>(arr: T[]): T[] {
   const a = [...arr]
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1))
-    const tmp = a[i] as T
+    const tmp = a[i]! as T
     a[i] = a[j] as T
     a[j] = tmp
   }
@@ -736,69 +603,30 @@ function pick3Distractors(correctCode: string, pool: string[]): string[] {
 
 function getChoiceClass(code: string): string {
   if (!answered.value) {
-    return 'border-gray-200 hover:border-black hover:bg-gray-50 cursor-pointer text-gray-800'
+    return 'border-black bg-white text-black hover:bg-black hover:text-white cursor-pointer'
   }
   if (code === currentQuestion.value?.correctCode) {
-    return 'border-green-400 bg-green-50 text-green-800 cursor-default'
+    return 'border-black bg-black text-white font-bold ring-1 ring-white'
   }
   if (code === selectedAnswer.value) {
-    return 'border-red-400 bg-red-50 text-red-700 cursor-default'
+    return 'border-black border-dashed bg-white text-black'
   }
-  return 'border-gray-100 text-gray-400 cursor-default'
+  return 'border-neutral-300 bg-neutral-100 text-neutral-600'
 }
 
 // ─── Quiz logic ───────────────────────────────────────────────────────────────
 
-async function startQuiz() {
-  loading.value = true
-  errorMsg.value = null
-  try {
-    if (metaStore.list.length === 0) {
-      await metaStore.fetchMetas()
-    }
+function startQuiz() {
+  if (!canStart.value) return
+  beginRound(shuffle(eligibleMetas.value).slice(0, roundSize.value))
+}
 
-    const allMetas = metaStore.list.filter(m => !!m.country_code)
+function retryMistakes() {
+  beginRound(shuffle(questions.value.filter(q => !q.isCorrect).map(q => q.meta)))
+}
 
-    // Build eligible country codes set for the chosen scope
-    let eligibleCodes: Set<string>
-    if (scope.value === 'continents' && selectedContinents.value.length > 0) {
-      eligibleCodes = new Set(
-        countries.filter(c => selectedContinents.value.includes(c.continent)).map(c => c.code)
-      )
-    } else if (scope.value === 'countries' && selectedCountries.value.length > 0) {
-      eligibleCodes = new Set(selectedCountries.value)
-    } else {
-      eligibleCodes = new Set(countries.map(c => c.code))
-    }
-
-    let filtered = allMetas.filter(m => m.country_code && eligibleCodes.has(m.country_code))
-
-    if (onlyMyMetas.value && authStore.user?.id) {
-      filtered = filtered.filter(m => m.user_id === authStore.user!.id)
-    }
-
-    if (selectedTags.value.length > 0) {
-      const activeTags = selectedTags.value
-      filtered = filtered.filter(m => {
-        if (!m.tags) return false
-        const tags = Array.isArray(m.tags) ? m.tags : [m.tags]
-        return activeTags.some(t => tags.includes(t))
-      })
-    }
-
-    if (filtered.length < 1) {
-      errorMsg.value = 'Not enough entries available for this scope. Try a broader selection.'
-      return
-    }
-
-    const sampled = shuffle(filtered).slice(0, effectiveCount.value)
-
-    // Distractor pool: same scope when possible, fallback to all countries (min 4)
-    let distractorPool = [...eligibleCodes]
-    if (distractorPool.length < 4) {
-      distractorPool = countries.map(c => c.code)
-    }
-
+function beginRound(sampled: Meta[]) {
+    const distractorPool = scopeCodes.value.size >= 4 ? [...scopeCodes.value] : countries.map(c => c.code)
     questions.value = sampled.map(meta => {
       const correctCode = meta.country_code!
       const correctName = getCountryName(correctCode)
@@ -812,16 +640,11 @@ async function startQuiz() {
       return { meta, correctCode, correctName, choices, userAnswer: null, isCorrect: null }
     })
 
+    inlineReset()
     currentIndex.value = 0
     selectedAnswer.value = null
     answered.value = false
     quizState.value = 'playing'
-  } catch (e) {
-    errorMsg.value = 'Loading error. Please try again.'
-    console.error('startQuiz error:', e)
-  } finally {
-    loading.value = false
-  }
 }
 
 function selectAnswer(code: string) {
@@ -844,6 +667,7 @@ function nextQuestion() {
 }
 
 function showResults() {
+  closeFullscreen()
   quizState.value = 'results'
 }
 
@@ -853,6 +677,117 @@ async function restartSameConfig() {
 </script>
 
 <style scoped>
+.quiz-play {
+  height: calc(100dvh - 70px);
+  --bottom-gap: 12px;
+  --feedback-extra: calc(clamp(12px, 4vh, 60px) - var(--bottom-gap));
+  padding: clamp(12px, 5vh, 68px) 0 var(--bottom-gap);
+  overflow: clip;
+}
+.quiz-photo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  max-width: none;
+  user-select: none;
+}
+.quiz-play.expanded { z-index: 50; }
+.expanded .quiz-heading, .expanded .quiz-frame { visibility: hidden; }
+.expanded .quiz-column { pointer-events: none; }
+.quiz-controls {
+  pointer-events: auto;
+  transition: color 200ms ease;
+}
+.quiz-controls::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto calc(-1 * var(--bottom-gap)) 50%;
+  width: 100vw;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: rgb(0 0 0 / 70%);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+.expanded .quiz-controls::before { opacity: 1; }
+.expanded .quiz-controls,
+.expanded [role="status"] span,
+.expanded :deep(.star-rating-label),
+.expanded :deep(.star-rating-guest) { color: white; }
+.quiz-heading {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 0 3%;
+  margin-bottom: clamp(10px, 2vh, 24px);
+  font-size: clamp(13px, 1.15vw, 18px);
+}
+.quiz-heading h1 { font-size: clamp(18px, 2.15vw, 34px); }
+.quiz-column { width: min(66%, 1120px); }
+.quiz-choices {
+  gap: clamp(8px, 1.6vh, 20px);
+  margin-top: clamp(8px, 1.4vh, 18px);
+}
+.quiz-choices button {
+  min-height: clamp(44px, 6.4vh, 68px);
+  padding: 5px clamp(8px, 1.6vw, 24px);
+  overflow-wrap: anywhere;
+}
+.quiz-setup section { border-top: 1px solid #ddd; padding-block: clamp(18px, 3vh, 32px); }
+.quiz-setup button, .quiz-setup label { min-height: 44px; cursor: pointer; }
+.scout-option {
+  min-width: 44px;
+  padding: 6px clamp(10px, 1vw, 18px);
+  border: 1px solid black;
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 150ms, color 150ms;
+}
+.scout-option:hover:not(:disabled) { background: #eee; }
+.quiz-setup .scout-option[aria-pressed="true"] { background: black; color: white; }
+.quiz-setup button:focus-visible { outline: 2px solid black; outline-offset: 3px; }
+.quiz-setup button:disabled { opacity: .6; cursor: not-allowed; }
+.quiz-setup label:has(input:focus-visible) {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.quiz-caption { height: 26px; }
+.feedback-slot { height: calc(clamp(120px, 18dvh, 156px) + var(--feedback-extra)); padding-top: 8px; }
+.quiz-feedback { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
+.quiz-choices button { font-weight: 500; }
+.quiz-choices button:disabled { opacity: 1; }
+@media (max-width: 760px) {
+  .quiz-play { padding-top: 6px; --bottom-gap: 8px; --feedback-extra: 0px; }
+  .quiz-heading { margin-bottom: 6px; }
+  .quiz-choices button { padding-inline: 5px; gap: 4px; }
+  .quiz-choices button span:first-child { font-size: 16px; }
+}
+.quiz-next {
+  background: white;
+  color: black;
+  border: 1px solid #000;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 9px 25px;
+  text-align: center;
+  font-weight: 700;
+  cursor: pointer;
+}
+.quiz-next:hover { background: #eee; }
+.quiz-next:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
+@media (max-width: 900px) {
+  .quiz-column { width: 92%; }
+  .quiz-choices button { font-size: 14px; }
+}
+@media (max-height: 600px) {
+  .quiz-play { --bottom-gap: 8px; overflow-y: auto; padding-block: 8px; }
+  .quiz-column { min-height: 320px; }
+  .feedback-slot { height: 98px; }
+}
+
 /* State transitions */
 .fade-enter-active,
 .fade-leave-active {

@@ -83,6 +83,7 @@
 
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
+import { encodeScoutrPhoto } from '~/lib/scoutrPhoto'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import { useAuthStore } from '~/stores/auth'
 import { updateMeta as apiUpdateMeta } from '~/lib/supabase.api'
@@ -213,7 +214,10 @@ const onSubmit = async () => {
   submitError.value = null
   try {
     let imageUrl = props.meta.image_url
-    if (newFile.value) imageUrl = await uploadImage(newFile.value)
+    if (newFile.value) {
+      const file = props.meta.scoutr === true ? await encodeScoutrPhoto(newFile.value) : newFile.value
+      imageUrl = await uploadImage(file)
+    }
 
     const payload = {
       name: form.name,

@@ -1,6 +1,7 @@
 <template>
-  <div class="pt-12 px-6">
+  <div class="mx-auto max-w-3xl px-5 py-8 sm:py-12 leading-relaxed wrap-anywhere" lang="fr">
     <h1 class="text-3xl font-bold mb-4 text-gray-900">Terms of Use & Mentions légales</h1>
+    <a href="#credits" class="underline">Image credits &amp; licenses</a>
 
     <p class="font-bold mt-6 mb-2">Définitions</p>
     <p><b>Client :</b> tout professionnel ou personne physique capable au sens des articles 1123 et suivants du Code civil, ou personne morale, qui visite le Site objet des présentes conditions générales.</p>
@@ -103,5 +104,47 @@
 
     <p class="font-bold mt-6 mb-2">10. Droit applicable et attribution de juridiction</p>
     <p>Tout litige en relation avec l'utilisation du site scoutr.com est soumis au droit français. En dehors des cas où la loi ne le permet pas, il est fait attribution exclusive de juridiction aux tribunaux compétents de Nîmes.</p>
+    <section id="credits" lang="en" class="mt-12 scroll-mt-24 border-t border-black pt-6">
+      <h2 class="text-2xl font-bold">Image credits &amp; licenses</h2>
+      <h3 class="mt-8 mb-2 text-xl font-semibold">Country photography · Unsplash / Wikimedia Commons</h3>
+      <p>Each country links to its original photograph. Wikimedia Commons photos were cropped and optimized for the country headers and retain the licenses listed below.</p>
+      <ul class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-x-4">
+        <li v-for="country in countryPhotos" :key="country.code" :id="`country-${country.code}`"
+          class="scroll-mt-24 target:font-bold target:border-l-2 target:border-black target:pl-2">
+          <a class="inline-flex items-center min-h-11 underline underline-offset-2"
+            :href="country.credit ? `https://commons.wikimedia.org/wiki/File:${country.credit.file}` : `https://unsplash.com/photos/${country.unsplashId}?utm_source=scoutr&utm_medium=referral`">
+            {{ country.name }} ↗
+          </a>
+          <p v-if="country.credit" class="mb-2 text-sm text-neutral-600">
+            {{ country.credit.author }} ·
+            <a class="underline" :href="`https://creativecommons.org/licenses/${country.credit.license}/`">
+              CC {{ country.credit.license.toUpperCase().replace('/', ' ') }}
+            </a>
+          </p>
+        </li>
+      </ul>
+      <div>
+        <h3 class="mt-8 mb-2 text-xl font-semibold">Scoutr approved metas · Mapillary / Wikimedia Commons</h3>
+        <ul class="divide-y divide-neutral-200">
+          <li v-for="photo in metaPhotos" :id="photo.id" :key="photo.id"
+            class="scroll-mt-24 py-4 target:border-l-2 target:border-black target:pl-4">
+            <a :href="photo.source" class="font-semibold underline">{{ photo.name }}</a>
+            <p>{{ photo.author }} · <a :href="photo.url" class="underline">{{ photo.license }}</a></p>
+            <p class="text-sm text-neutral-600">{{ photo.changes }}</p>
+          </li>
+        </ul>
+      </div>
+    </section>
   </div>
 </template>
+
+<script setup lang="ts">
+import { countries } from '~/data/countries'
+import metaCredits from '~/data/metaCredits.json'
+
+const countryPhotos = countries.filter(country => country.unsplashId || country.credit)
+  .sort((a, b) => a.name.localeCompare(b.name, 'en'))
+const metaPhotos = metaCredits.map(photo => ({
+  ...photo, id: `meta-${photo.id}`, author: `${photo.author} (${photo.date})`,
+}))
+</script>

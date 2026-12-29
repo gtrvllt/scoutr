@@ -4,7 +4,7 @@
             :content="{ align: 'end', side: 'bottom', sideOffset: 0 }"
             :ui="{ content: 'bg-white p-[12px] border-2 border-black' }">
             <UButton color="neutral" variant="ghost" class="h-full cursor-pointer px-3"
-                aria-label="Ouvrir le menu utilisateur">
+                aria-label="Open account menu">
                 <template #leading>
                     <UIcon name="i-lucide-user" class="h-6 w-6" />
                 </template>
@@ -12,7 +12,11 @@
         </UDropdownMenu>
 
         <div v-else class="content-center">
-            <UButton variant="ghost" class="cursor-pointer" color="neutral" @click="openLogin">Connexion</UButton>
+            <UButton variant="ghost" class="h-full cursor-pointer" color="neutral" @click="openLogin" aria-label="Sign in">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <circle cx="12" cy="7" r="4" /><path d="M4 22v-3a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v3" />
+                </svg>
+            </UButton>
         </div>
     </div>
 </template>

@@ -1,5 +1,5 @@
 <template>
-  <div class="add-meta-container space-y-4">
+  <div class="add-meta-container space-y-4" :inert="!countryCode || submitting" :aria-busy="submitting">
     <transition name="fade">
       <div class="add-meta-block" :class="hideClose ? '' : 'border-2 border-black'">
         <form id="add-meta-form" @submit.prevent="onSubmit">
@@ -26,18 +26,18 @@
                 </div>
               </div>
               <input ref="pasteInput" type="text" class="border-2 border-black px-4 py-2 mt-2 text-sm"
-                placeholder="Or paste your image" @paste.prevent="onPaste" @click.prevent="" />
+                aria-label="Paste an image" placeholder="Or paste your image" @paste.prevent="onPaste" @click.prevent="" />
             </div>
 
             <div class="flex flex-1 flex-col gap-4">
               <div class="flex flex-col gap-4 lg:flex-row">
                 <input v-model="form.name" type="text" class="w-full px-5 py-2 text-base h-10 shadow-inner"
-                  placeholder="Meta name" />
+                  aria-label="Meta name" placeholder="Meta name" />
                 <div class="tag-select w-full px-4">
                   <div class="relative">
                     <input v-model="tagSearch" type="text" class="w-full px-4 py-2 text-sm"
-                      :class="showErrors && selectedTags.length === 0 ? 'ring-2 ring-red-500' : ''"
-                      placeholder="Tags..."
+                      :class="showErrors && selectedTags.length === 0 ? 'ring-2 ring-black' : ''"
+                      aria-label="Tags" placeholder="Tags..."
                       @keydown.enter.prevent="handleTagEnter"
                       @keydown.down.prevent="navigateSuggestions(1)"
                       @keydown.up.prevent="navigateSuggestions(-1)"
@@ -53,7 +53,7 @@
                         {{ truncate(suggestion) }}
                       </li>
                     </ul>
-                    <p v-if="showErrors && selectedTags.length === 0" class="flex items-center gap-1 mt-1 text-xs text-red-600 font-medium">
+                    <p v-if="showErrors && selectedTags.length === 0" class="flex items-center gap-1 mt-1 text-xs text-black font-medium">
                       <span>✕</span> At least one tag is required
                     </p>
                   </div>
@@ -69,9 +69,13 @@
               </div>
 
               <textarea v-model="form.description" rows="3" class="w-full shadow-inner px-5 py-4 text-base"
-                placeholder="Description"></textarea>
+                aria-label="Description (optional)" placeholder="Description (optional)"></textarea>
             </div>
             <img v-if="!hideClose" class="close-add-meta cursor-pointer" :src="closeIcon" @click="onClose">
+          </div>
+          <div v-if="isCreating && showErrors" role="alert" class="text-sm font-semibold">
+            <p v-if="!form.file">Choose an image.</p>
+            <p v-if="!form.name.trim()">Enter a meta name.</p>
           </div>
           <button type="button"
             class="add-meta-button group flex items-center justify-center transition hover:bg-black hover:text-white cursor-pointer"
@@ -80,7 +84,7 @@
             :style="{ width: isCreating ? (noPadding ? '100%' : 'calc(100% - 48px)') : '100%', margin: isCreating ? (noPadding ? '0' : '24px') : '0' }"
             @click="onSubmit">
 
-            {{ submitting ? 'Saving…' : isCreating ? 'Add the meta' : 'Add a meta' }}
+            {{ submitting ? 'Saving…' : isCreating ? 'Add the meta' : country && !hideClose ? 'New Meta' : 'Add a meta' }}
             <span class="ml-3 flex items-center justify-center">
               <!-- spinner -->
               <svg v-if="submitting" width="20" height="20" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"
@@ -109,7 +113,7 @@
     </transition>
 
 
-    <p v-if="submitError" class="text-sm text-rose-600">{{ submitError }}</p>
+    <p role="alert" v-if="submitError" class="text-sm text-black">{{ submitError }}</p>
   </div>
 </template>
 
@@ -154,7 +158,7 @@ const form = reactive({
 
 const countryCode = computed(() => props.country?.code?.toUpperCase?.())
 
-const isValid = computed(() => !!form.name && !!form.file && !!countryCode.value && selectedTags.value.length > 0)
+const isValid = computed(() => !!form.name.trim() && !!form.file && !!countryCode.value && selectedTags.value.length > 0)
 
 // Move loadTags definition above watcher to fix ReferenceError
 const loadTags = async () => {
@@ -203,10 +207,10 @@ const navigateSuggestions = (dir: number) => {
 const handleTabKey = (e: KeyboardEvent) => {
   if (activeSuggestionIndex.value >= 0 && suggestions.value[activeSuggestionIndex.value]) {
     e.preventDefault()
-    addTag(suggestions.value[activeSuggestionIndex.value])
+    addTag(suggestions.value[activeSuggestionIndex.value]!)
   } else if (suggestions.value.length) {
     e.preventDefault()
-    addTag(suggestions.value[0])
+    addTag(suggestions.value[0]!)
   }
 }
 
@@ -232,7 +236,7 @@ const normalizeTag = (s: string) => s.trim().charAt(0).toUpperCase() + s.trim().
 
 const handleTagEnter = async () => {
   if (activeSuggestionIndex.value >= 0 && suggestions.value[activeSuggestionIndex.value]) {
-    addTag(suggestions.value[activeSuggestionIndex.value])
+    addTag(suggestions.value[activeSuggestionIndex.value]!)
     return
   }
   const value = normalizeTag(tagSearch.value)
@@ -247,17 +251,17 @@ const handleTagEnter = async () => {
 const createTag = async (value: string) => {
   if (!countryCode.value) return
   try {
-    await supabase
+    const { error } = await supabase
       .from('meta_tags')
       .upsert({ name: value }, { onConflict: 'name' })
+    if (error) throw error
     if (!availableTagNames.value.includes(value)) {
       availableTagNames.value.push(value)
     }
     addTag(value)
   } catch (err) {
     console.error('Error creating tag', err)
-    // Tag creation failed but still add it locally to selectedTags
-    addTag(value)
+    submitError.value = 'Could not save this tag. Try again.'
   }
 }
 
@@ -283,7 +287,7 @@ const onPaste = (event: ClipboardEvent) => {
   } else {
     const text = event.clipboardData?.getData('text')
     if (text) {
-      submitError.value = 'L\'image collée doit être un fichier.'
+      submitError.value = 'Paste an image file.'
       window.setTimeout(() => (submitError.value = null), 3000)
     }
   }
@@ -297,6 +301,11 @@ const revokePreview = () => {
 }
 
 const setFile = (file: File | null) => {
+  submitError.value = null
+  if (file && !file.type.startsWith('image/')) {
+    submitError.value = 'Choose an image file.'
+    return
+  }
   revokePreview()
   if (!file) {
     form.file = null
@@ -326,7 +335,7 @@ const renameFile = (file: File) => {
 
 
 const uploadImage = async (file: File) => {
-  if (!authStore.user) throw new Error('Non authentifié')
+  if (!authStore.user) throw new Error('Sign in to upload an image')
 
   const path = `public/${file.name}`
 
@@ -341,8 +350,8 @@ const uploadImage = async (file: File) => {
 }
 
 const onSubmit = async () => {
+  if (submitting.value || !ensureAccess()) return
   if (!isCreating.value) {
-    if (!ensureAccess()) return
     isCreating.value = true
     return
   }
@@ -352,8 +361,8 @@ const onSubmit = async () => {
 }
 
 const ensureAccess = () => {
-  if (!props.country) {
-    submitError.value = 'Sélectionne un pays pour ajouter une méta.'
+  if (!countryCode.value) {
+    submitError.value = 'Select a country first.'
     return false
   }
   if (!authStore.isLogged) {
@@ -370,7 +379,7 @@ const submit = async () => {
   try {
     const imageUrl = await uploadImage(form.file)
     const payload = {
-      name: form.name,
+      name: form.name.trim(),
       description: form.description,
       tags: JSON.stringify(selectedTags.value),
       image_url: imageUrl,
@@ -384,7 +393,7 @@ const submit = async () => {
     isCreating.value = false
   } catch (err: any) {
     console.error(err)
-    submitError.value = err?.message ?? 'Impossible de créer la méta'
+    submitError.value = err?.message ?? 'Unable to save this meta.'
   } finally {
     submitting.value = false
   }

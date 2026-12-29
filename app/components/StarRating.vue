@@ -3,7 +3,7 @@
     <p class="star-rating-label">Rate this meta</p>
     <div v-if="isLoggedIn" class="stars">
       <button
-        v-for="n in 5"
+        v-for="n in 5" :aria-label="`Rate ${n} out of 5`"
         :key="n"
         class="star"
         :class="{ filled: n <= (hovered ?? selected ?? 0), saving }"
@@ -13,11 +13,13 @@
         @click="rate(n)"
       >★</button>
     </div>
-    <p v-else class="star-rating-guest">Sign in to rate</p>
+    <button v-else class="underline" @click="auth.isLoginOpen = true">Sign in to rate</button>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useAuthStore } from '~/stores/auth'
+const auth = useAuthStore()
 import { ref } from 'vue'
 import { upsertMetaRating } from '~/lib/supabase.api'
 

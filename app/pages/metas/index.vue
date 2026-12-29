@@ -2,16 +2,21 @@
   <div class="all-metas-page">
 
     <!-- Titre + bouton toggle -->
-    <div class="flex items-center justify-between mb-6">
-      <h1 class="text-3xl font-bold">All Metas</h1>
-      <div class="flex items-center gap-4">
-        <label class="flex items-center gap-2 text-sm font-medium cursor-pointer select-none">
-          <input type="checkbox" v-model="onlyMyMetas" class="w-4 h-4 accent-black" />
-          My metas only
+    <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
+      <h1 class="text-3xl font-bold" aria-live="polite">
+        {{ resultCount }} {{ resultCount === 1 ? 'meta' : 'metas' }}
+      </h1>
+      <div class="flex items-center justify-between gap-3 max-sm:w-full">
+        <label v-if="auth.isLogged" class="flex min-h-11 items-center gap-2 text-sm font-medium cursor-pointer select-none">
+          <input type="checkbox" v-model="onlyMyMetas" class="size-5 cursor-pointer accent-black" />
+          <span>My metas only</span>
         </label>
-        <button class="new-meta-btn" :class="{ 'bg-black text-white': showForm }" @click="showForm = !showForm">
+        <button v-else type="button" class="min-h-11 text-left text-sm cursor-pointer hover:underline" @click="auth.isLoginOpen = true">
+          My metas only <small class="block">Sign in to filter</small>
+        </button>
+        <button class="new-meta-btn" :aria-expanded="showForm" @click="toggleForm">
         <span v-if="!showForm">New Meta <span class="text-xl leading-none">+</span></span>
-        <span v-else class="flex items-center gap-2">Fermer <UIcon name="i-lucide-chevron-up" class="size-4" /></span>
+        <span v-else class="flex items-center gap-2">Close <UIcon name="i-lucide-chevron-up" class="size-4" /></span>
       </button>
       </div>
     </div>
@@ -26,12 +31,14 @@
 
         <!-- Sélecteur de pays -->
         <div class="relative mb-6 max-w-sm">
-          <label class="block text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-2">Pays</label>
+          <label class="block text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-2" for="country-search-meta">Country</label>
           <div class="relative">
             <input
-              v-model="countrySearch"
+              id="country-search-meta" v-model="countrySearch"
+              @keydown.esc="selectorOpen = false"
+              @keydown.enter.prevent="selectorOpen && filteredCountries[0] && selectCountry(filteredCountries[0])"
               type="text"
-              placeholder="Rechercher un pays..."
+              placeholder="Search countries"
               class="w-full border-2 border-black px-4 py-2 text-sm focus:outline-none bg-white"
               :class="selectedCountry ? 'pl-8 pr-10' : 'pr-10'"
               @focus="selectorOpen = true"
@@ -41,7 +48,7 @@
             <div v-if="selectedCountry" class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
               <span class="text-lg pointer-events-none">{{ countryFlag(selectedCountry.code) }}</span>
             </div>
-            <button v-if="selectedCountry" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-black text-3xl leading-none" @mousedown.prevent="clearCountry">&times;</button>
+            <button v-if="selectedCountry" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-black text-3xl leading-none" aria-label="Clear country" @click="clearCountry">&times;</button>
             <span v-else-if="!countrySearch" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-300 pointer-events-none text-xs">▾</span>
           </div>
           <ul v-if="selectorOpen && filteredCountries.length"
@@ -57,7 +64,7 @@
 
         <div class="border-t border-neutral-200 mb-6" />
         <div class="relative">
-          <AddMeta :country="selectedCountry ?? { code: '', name: '' }" :open="true" :hide-close="true" :no-padding="true" @meta-added="onMetaAdded" />
+          <AddMeta :inert="!selectedCountry" :country="selectedCountry" :open="true" :hide-close="true" :no-padding="true" @meta-added="onMetaAdded" />
           <Transition name="fade-overlay">
             <div v-if="!selectedCountry" class="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div class="absolute inset-0 backdrop-blur-sm bg-white/40" />
@@ -68,7 +75,8 @@
       </div>
     </Transition>
 
-    <MetaList :country="{ code: null }" :only-my-metas="onlyMyMetas" />
+    <MetaList ref="list" @result-count="resultCount = $event" :country="{ code: null }" :only-my-metas="onlyMyMetas"
+      @show-all-owners="onlyMyMetas = false" />
 
   </div>
 </template>
@@ -79,10 +87,25 @@ import { useSupabaseClient } from '~/lib/supabase.client'
 import AddMeta from '@/components/meta/AddMeta.vue'
 import MetaList from '@/components/meta/MetaList.vue'
 
+import { useAuthStore } from '~/stores/auth'
+
+const auth = useAuthStore()
+const resultCount = ref(0)
+const list = ref<InstanceType<typeof MetaList> | null>(null)
+function toggleForm() {
+  if (!auth.isLogged) auth.isLoginOpen = true
+  else showForm.value = !showForm.value
+}
+watch(() => auth.isLogged, logged => {
+  if (!logged) {
+    showForm.value = false
+    onlyMyMetas.value = false
+  }
+})
 const supabase = useSupabaseClient()
 
 const showForm = ref(false)
-const onlyMyMetas = ref(true)
+const onlyMyMetas = ref(false)
 const countrySearch = ref('')
 const selectorOpen = ref(false)
 const selectedCountry = ref<{ code: string; name: string } | null>(null)
@@ -118,7 +141,10 @@ const clearCountry = () => {
 const countryFlag = (code: string) =>
   code.toUpperCase().replace(/./g, c => String.fromCodePoint(0x1F1E6 - 65 + c.charCodeAt(0)))
 
+const toast = useToast()
 const onMetaAdded = () => {
+  toast.add({ title: 'Meta added', color: 'neutral' })
+  list.value?.refresh()
   showForm.value = false
   selectedCountry.value = null
   countrySearch.value = ''
@@ -158,10 +184,20 @@ const onLeave = (el: Element) => {
 
 <style scoped>
 .all-metas-page {
-  padding: 2rem;
+  padding: 2rem max(4vw, 64px);
+}
+@media (max-width: 760px) {
+  .all-metas-page { padding: 1rem; }
+  .all-metas-page :deep(.meta-card) { flex-direction: column; }
+  .all-metas-page :deep(.image-frame) { width: 100%; min-width: 0; height: auto; aspect-ratio: 1.65; }
+  .all-metas-page :deep(.meta-content) { padding: 14px 0; overflow-wrap: anywhere; }
+  .all-metas-page :deep(.tag-button) { width: auto; max-width: 100%; padding-inline: 12px; }
+  .all-metas-page :deep(.meta-map) { display: none; }
 }
 
 .new-meta-btn {
+  background: black;
+  color: white;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -173,8 +209,7 @@ const onLeave = (el: Element) => {
   transition: background 0.15s, color 0.15s;
 }
 .new-meta-btn:hover {
-  background: black;
-  color: white;
+  background: #262626;
 }
 
 .fade-overlay-enter-active,

@@ -1,17 +1,17 @@
 <template>
-  <div class="country-list-drawer">
+  <div class="country-list-drawer" @keydown.esc="closeCountryList(); toggleButtonRef?.focus()">
     <div ref="panelRef" class="country-list-panel" :class="{ open: isCountryListOpen, closed: !isCountryListOpen }"
       @click="handlePanelClick">
       <div v-if="isCountryListOpen" class="country-list-content" @click.stop>
         <div class="country-list-search">
-          <label :for="searchInputId" class="sr-only">search</label>
+          <label :for="searchInputId" class="sr-only">Search countries or continents</label>
           <div class="country-list-search-field">
             <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
               <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.5" />
               <line x1="12.5" y1="12.5" x2="17" y2="17" stroke="currentColor" stroke-width="1.5"
                 stroke-linecap="round" />
             </svg>
-            <input ref="searchInputRef" :id="searchInputId" v-model="search" type="search" autocomplete="off" placeholder="search"
+            <input ref="searchInputRef" :id="searchInputId" v-model="search" type="search" autocomplete="off" placeholder="Country or continent"
               class="country-list-search-input" />
           </div>
         </div>
@@ -22,19 +22,20 @@
               <div class="flex w-full">
                 <span class="country-name pl-3">{{ country.name }}</span>
                 <img :src="`https://flagsapi.com/${country.code}/flat/64.png`" style="height: 24px;"
-                  class="country-flag" />
+                  alt="" class="country-flag" />
               </div>
             </NuxtLink>
           </li>
           <li v-if="filteredCountries.length === 0" class="country-list-empty">
-            Aucun pays ne correspond à votre recherche.
+            No matching countries.
           </li>
         </ul>
       </div>
     </div>
     <button ref="toggleButtonRef" type="button" class="country-list-toggle" :class="{ open: isCountryListOpen }"
-      @click.stop="toggleCountryList" aria-label="Basculer la liste des pays" :aria-expanded="isCountryListOpen">
-      <img :src="toggleIcon" alt="" class="country-list-toggle-icon white-icon" />
+      @click.stop="toggleCountryList" aria-label="Toggle country list" :aria-expanded="isCountryListOpen">
+      <img :src="toggleIcon" alt="" class="country-list-toggle-icon" />
+      <span class="drawer-label">Countries</span>
     </button>
   </div>
 </template>
@@ -52,14 +53,17 @@ const panelRef = ref<HTMLElement | null>(null)
 const toggleButtonRef = ref<HTMLElement | null>(null)
 const searchInputRef = ref<HTMLInputElement | null>(null)
 
+const continents: Record<string, string> = { EU: 'Europe', AS: 'Asia', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Oceania' }
 const filteredCountries = computed<CountryEntry[]>(() => {
   const term = search.value.trim().toLowerCase()
   if (!term) {
     return countries
   }
-  return countries.filter((country) => country.name.toLowerCase().includes(term) || country.continent?.toLowerCase().includes(term))
+  return countries.filter((country) => country.name.toLowerCase().includes(term) || country.continent?.toLowerCase().includes(term) || continents[country.continent]?.toLowerCase().includes(term))
 })
 
+const route = useRoute()
+watch(() => route.path, () => countryListStore.setIsCountryListOpen(false))
 watch(isCountryListOpen, (open) => {
   if (open) {
     nextTick(() => searchInputRef.value?.focus())
@@ -102,7 +106,7 @@ const handlePanelClick = () => {
   display: flex;
   align-items: stretch;
   pointer-events: none;
-  --drawer-open-width: 280px;
+  --drawer-open-width: min(280px, calc(100vw - 46px));
   --drawer-closed-width: 0px;
 }
 
@@ -227,6 +231,7 @@ const handlePanelClick = () => {
   transform: translateY(-50%);
   left: 0;
   background: black;
+  color: white;
   border: none;
   width: 58px;
   height: 111px;
@@ -235,19 +240,12 @@ const handlePanelClick = () => {
   justify-content: center;
   cursor: pointer;
   opacity: 0.3;
-  transition: left 260ms ease, background 220ms ease, opacity 150ms ease;
+  transition: left 260ms ease, opacity 150ms ease;
 }
 
-.country-list-toggle:hover,
-.country-list-toggle.open {
-  opacity: 1;
-}
-
-.country-list-toggle-icon.white-icon {
-  filter: brightness(0) invert(1);
-  /* ou plus court : */
-  /* filter: invert(1); */
-}
+.drawer-label { display: none; }
+.country-list-toggle:is(:hover, :focus-visible, .open) { opacity: 1; }
+.country-list-toggle:focus-visible { outline: 2px solid white; outline-offset: -4px; }
 
 .country-list-toggle.open {
   left: calc(var(--drawer-open-width));
@@ -257,8 +255,12 @@ const handlePanelClick = () => {
   width: 18px;
   height: 32px;
   object-fit: contain;
-  filter: invert(1) sepia(0) saturate(50) brightness(1.5);
+  filter: brightness(0) invert(1);
   transition: transform 220ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .country-list-toggle-icon { transition: none; }
 }
 
 .country-list-toggle.open .country-list-toggle-icon {
@@ -281,5 +283,25 @@ const handlePanelClick = () => {
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
   border: 0;
+}
+:global(.scoutr-app:has(.quiz-play) .country-list-drawer),
+:global(.scoutr-app:has(.quiz-results) .country-list-drawer) { display: none; }
+@media (max-width: 900px) {
+  :global(.scoutr-app:not(:has(.home-page, .country-page)) .country-list-drawer) {
+    position: relative;
+    top: auto;
+    height: 44px;
+  }
+  .country-list-panel { position: fixed; top: 70px; bottom: 0; left: 0; }
+  .country-list-item a { min-height: 44px; }
+  .country-list-toggle { height: 44px; width: 44px; opacity: 1; }
+  .country-list-toggle:not(.open) {
+    width: auto;
+    padding: 0 16px;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .country-list-toggle:not(.open) .drawer-label { display: inline; }
+  .country-list-toggle-icon { width: 12px; height: 20px; }
 }
 </style>

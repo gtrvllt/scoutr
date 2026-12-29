@@ -1,44 +1,24 @@
 <template>
-  <section class="country-hero relative isolate">
-    <img :src="heroImage" alt="Country landscape" class="absolute inset-0 h-full w-full object-cover" loading="lazy" />
-    <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/60 to-black/30"></div>
-
-    <div class="relative flex flex-col gap-12 px-6 py-8 text-white sm:px-10 lg:px-16 lg:py-12">
-      
-
-      <div class="grid gap-8 lg:grid-cols-[2fr_1fr] lg:items-center">
-        <div class="space-y-2">
-          <h1 class="text-4xl font-semibold leading-tight sm:text-5xl">{{ country.name }}</h1>
-          <div class="mt-4 text-sm font-medium text-white/80">
-            <p>Capital // <span class="text-white">{{ country.capital || 'Unknown' }}</span></p>
-            <p>Language // <span class="text-white">{{ country.language || '—' }}</span></p>
-            <p>Code // <span class="text-white">{{ country.code }}</span></p>
-            <p>Continent // <span class="text-white">{{ country.continent || '—' }}</span></p>
-          </div>
-        </div>
-
-        <div class="flex flex-col items-end gap-4 text-right">
-          <span class="text-xs uppercase tracking-[0.5em] text-white/70">Status</span>
-          <p class="text-2xl font-semibold">
-            <span v-if="country.isCovered" class="text-emerald-300">Covered</span>
-            <span v-else class="text-amber-200">Needs scouting</span>
-          </p>
-          
-            <img
-              v-if="country.code"
-              :src="`https://flagsapi.com/${country.code}/flat/64.png`"
-              alt="Country flag"
-              class="h-8 w-12 object-cover position-relative"
-            />
-            
-        </div>
+  <header class="country-hero relative isolate flex items-end overflow-hidden bg-neutral-800 text-white">
+    <img v-if="failedHero !== heroImage" :key="heroImage" :src="heroImage" alt=""
+      class="absolute inset-0 -z-20 h-full w-full object-cover" @error="failedHero = heroImage" />
+    <div class="country-width flex items-end justify-between gap-5 py-7">
+      <div class="min-w-0 wrap-anywhere font-semibold leading-relaxed text-base sm:text-xl">
+        <h1 class="country-name text-2xl sm:text-3xl font-bold mb-1 wrap-anywhere">{{ country.name }}</h1>
+        <p v-if="country.capital">Capital // {{ country.capital }}</p>
+        <p v-if="country.language">Language // {{ country.language }}</p>
+        <p>Code // {{ country.code }}</p>
       </div>
+      <CountryFlag :code="country.code" class="w-16 shrink-0 text-5xl leading-none" />
     </div>
-  </section>
+    <a v-if="(entry?.credit || entry?.unsplashId) && !props.country.heroImage && failedHero !== heroImage"
+      :href="`/terms-of-use#country-${country.code}`" target="_blank" rel="noopener"
+      class="absolute bottom-0 right-0 bg-black/60 px-3 py-1 text-xs underline underline-offset-2">Credits ↗</a>
+  </header>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import CountryFlag from './CountryFlag.vue'
 import { countries } from '~/data/countries'
 
 interface CountryHeaderProps {
@@ -61,20 +41,24 @@ const country = computed(() => ({
 const defaultHero =
   'https://images.unsplash.com/photo-1505764706515-aa95265c5abc?auto=format&fit=crop&w=1400&q=80'
 
-const heroImage = computed(() => {
-  if (props.country.heroImage) return props.country.heroImage
-  const entry = countries.find(c => c.code.toUpperCase() === country.value.code)
-  return entry?.imageUrl ?? defaultHero
-})
+const entry = computed(() => countries.find(c => c.code === country.value.code))
+const heroImage = computed(() => props.country.heroImage || entry.value?.imageUrl || defaultHero)
+
+const failedHero = ref('')
 </script>
 
 <style scoped>
-.country-hero::after {
+.country-hero {
+  margin-top: -70px;
+  padding-top: 70px;
+  min-height: clamp(275px, 28vw, 480px);
+  text-shadow: 0 1px 5px #0008;
+}
+.country-hero::before {
   content: '';
   position: absolute;
   inset: 0;
-
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.35);
-  pointer-events: none;
+  z-index: -1;
+  background: linear-gradient(180deg, #0007, transparent 42%, #0008), linear-gradient(90deg, #0005, transparent);
 }
 </style>

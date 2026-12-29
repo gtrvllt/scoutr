@@ -40,7 +40,7 @@ export async function createMeta(data: Record<string, any>, token?: string): Pro
 
 export async function updateMeta(id: string | number, data: Record<string, any>, token?: string): Promise<Result> {
   const supabase = getClient(token)
-  const res = await supabase.from('metas').update(data).eq('id', id).select().single()
+  const res = await supabase.from('metas').update({ ...data, edit_date: new Date().toISOString() }).eq('id', id).select().single()
   return { data: res.data ?? null, error: res.error ?? null }
 }
 
@@ -58,4 +58,17 @@ export async function deleteMeta(id: string | number, token?: string): Promise<R
   const supabase = getClient(token)
   const res = await supabase.from('metas').delete().eq('id', id).select().single()
   return { data: res.data ?? null, error: res.error ?? null }
+}
+
+export function fetchOwnOutdatedReport(metaId: string, userId: string) {
+  return getClient().from('meta_outdated_reports').select('meta_id')
+    .eq('meta_id', metaId).eq('user_id', userId).maybeSingle()
+}
+
+export function reportOutdatedMeta(metaId: string) {
+  return getClient().from('meta_outdated_reports').insert({ meta_id: metaId })
+}
+
+export function fetchOutdatedCount(metaId: string) {
+  return getClient().from('metas').select('outdated_reports').eq('id', metaId).single()
 }

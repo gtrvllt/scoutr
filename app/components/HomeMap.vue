@@ -1,9 +1,23 @@
 <template>
-  <div class="map-container h-full relative">
-    <div v-if="isLoading" class="absolute inset-0 flex items-center justify-center z-10 bg-white/60">
-      <span class="text-gray-500 text-sm font-medium">Loading...</span>
+  <div class="map-container">
+    <div class="destination-banner">
+      <span class="sr-only">Please select a destination</span>
+      <div class="destination-track" aria-hidden="true">
+        <div v-for="copy in 2" :key="copy" class="destination-strip">
+          <span v-for="(message, index) in bannerStrip" :key="index">{{ hoveredCountry || message }} //// <span>↗</span></span>
+        </div>
+      </div>
     </div>
-    <div ref="mapContainerRef" style="height: calc(100% - 30px); width: 100%;"></div>
+    <div class="map-frame relative">
+      <div v-if="isLoading" class="absolute inset-0 flex items-center justify-center z-10 bg-white/60">
+        <span class="text-gray-500 text-sm font-medium">Loading...</span>
+      </div>
+      <div ref="mapContainerRef" class="map-surface"></div>
+    </div>
+    <p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-3 text-xs text-black">
+      <span><span class="inline-block size-3 bg-[#04bcaf]"></span> Street View coverage</span>
+      <span><span class="inline-block size-3 bg-[#d7d7d7]"></span> No coverage listed</span>
+    </p>
   </div>
 </template>
 <script setup lang="ts">
@@ -20,6 +34,8 @@ let hoveredFeatureIdRef: any = null
 let lastHoveredNameRef: string | null = null
 let rafRef: number | null = null
 
+const bannerMessages = ['Now boarding', 'Where to next?', 'Let’s scout']
+const bannerStrip = [...bannerMessages, ...bannerMessages]
 const hoveredCountry = ref<string | null>(null)
 const countries = ref<any[]>([])
 
@@ -64,13 +80,19 @@ onMounted(async () => {
 
   const map = new (mapboxgl as any).Map({
     container: mapContainerRef.value,
-    style: 'mapbox://styles/mapbox/light-v11',
+    style: {
+      version: 8,
+      sources: {},
+      layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e8eded' } }],
+    },
+    projection: { name: 'globe' },
     center: [0, 20],
-    zoom: 2,
+    zoom: 1.8,
     renderWorldCopies: false,
-    minZoom: 1.2,
+    minZoom: -2,
     maxZoom: 5,
     cooperativeGestures: true,
+    attributionControl: true,
     localIdeographFontFamily: 'sans-serif',
   })
 
@@ -78,6 +100,7 @@ onMounted(async () => {
 
   map.on('load', () => {
     isLoading.value = false
+    map.setFog({ range: [10, 20], color: '#e8eded', 'high-color': '#fbfefe', 'space-color': '#fbfefe', 'horizon-blend': 0.015, 'star-intensity': 0 })
     ;(map as any).setPrefetchZoomDelta?.(0)
 
     map.scrollZoom.enable()
@@ -92,15 +115,19 @@ onMounted(async () => {
       type: 'geojson',
       data: geojsonData as any,
       generateId: true,
+      attribution: 'Natural Earth',
     } as any)
 
     map.addLayer({
       id: 'countries-fill',
       type: 'fill',
       source: 'countries',
+      filter: ['!=', ['get', 'iso_a2'], 'AQ'],
       paint: {
-        'fill-color': '#04BCAF',
-        'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], 0.7, 0.3],
+        'fill-color': ['case', ['boolean', ['feature-state', 'hover'], false],
+          ['case', ['boolean', ['get', 'isCovered'], false], '#1d817b', '#a8a8a8'],
+          ['case', ['boolean', ['get', 'isCovered'], false], '#04BCAF', '#d7d7d7']],
+        'fill-opacity': 1,
       },
     })
 
@@ -108,8 +135,20 @@ onMounted(async () => {
       id: 'countries-outline',
       type: 'line',
       source: 'countries',
-      paint: { 'line-color': '#000000', 'line-width': 1.5 },
+      filter: ['!=', ['get', 'iso_a2'], 'AQ'],
+      paint: { 'line-color': '#666666', 'line-width': 0.9 },
     })
+
+    const fitWorld = () => {
+      const frame = mapContainerRef.value
+      if (!frame) return
+      const { clientWidth: width, clientHeight: height } = frame
+      const padding = width < 760 ? 42 : 32
+      const diameter = Math.max(100, Math.min(width, height) - padding * 2)
+      map.jumpTo({ center: [0, 20], zoom: Math.min(3, Math.log2(diameter * Math.PI / 512)) })
+    }
+    fitWorld()
+    map.on('resize', fitWorld)
 
     const onMouseMove = (e: any) => {
       if (rafRef) return
@@ -204,7 +243,32 @@ onBeforeUnmount(() => {
 </script>
 <style>
 .map-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #fbfefe;
   z-index: 0;
 }
+.destination-banner {
+  color: #000;
+  overflow: hidden;
+  flex: 0 0 auto;
+  padding: 8px 0;
+  font-size: clamp(14px, 1.4vw, 22px);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.destination-track { display: flex; width: max-content; animation: destination-ticker 30s linear infinite; }
+.destination-strip { display: flex; flex-shrink: 0; }
+.destination-strip > span { display: flex; align-items: center; gap: .65em; padding-inline: .5em; }
+.destination-strip > span > span { font-size: 1.3em; }
+@keyframes destination-ticker { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .destination-track { animation: none; } }
+.map-frame { flex: 1 1 auto; min-height: 0; }
+.map-surface { width: 100%; height: 100%; }
 </style>
 

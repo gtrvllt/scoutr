@@ -1,110 +1,122 @@
 <template>
-  <div class="py-12 px-6">
+  <div class="mx-auto max-w-3xl px-5 py-8 sm:py-12 leading-relaxed wrap-anywhere">
     <h1 class="text-3xl font-bold mb-4 text-gray-900">Newsletter</h1>
-    <p class="text-gray-700 text-lg mb-8">
-      Bienvenue sur notre page dédiée à la newsletter et au changelog de Scoutr ! Ici, vous retrouverez toutes les mises à jour importantes concernant l'application, ainsi que les nouvelles fonctionnalités que nous ajoutons régulièrement pour améliorer votre expérience.
-      <br />
-      Restez informé des dernières évolutions, des corrections de bugs, et des ajouts qui rendent Scoutr encore plus performant. Nous sommes ravis de partager avec vous notre progression et de continuer à construire, ensemble, une plateforme qui répond à vos besoins et dépasse vos attentes.
-    </p>
+    <p class="mb-8">New features and fixes in Scoutr.</p>
     <!-- RÈGLE RÉDACTION : entrées courtes et factuelles uniquement. Une ligne = une fonctionnalité. Pas de phrases longues, pas de mise en contexte. -->
-    <div class="border-l-4 border-black p-6 flex flex-col gap-4 bg-white">
+    <div class="border-l border-black pl-5 flex flex-col gap-4 bg-white">
 
-      <!-- 25 août 2026 -->
+      <!-- 28 December 2026 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">25 août 2026</h2>
+        <h2 class="text-2xl font-bold">28 December 2026</h2>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Ajout de méta depuis la page All Metas — sélecteur de pays avec drapeaux</li>
-          <li>Filtre "My metas only" sur la page All Metas</li>
-          <li>Zoom inline sur l'image du quizz — molette sans clic</li>
-          <li>Mode plein écran dans le quizz — boutons et feedback par-dessus l'image</li>
-          <li>Correction du bug de sauvegarde des tags lors de la création d'une méta</li>
+          <li>Filter by Scoutr Approved in All metas, on country pages and in Scout.</li>
+          <li>Search meta titles and descriptions.</li>
+          <li>Jump to a tag section on country pages and in All metas.</li>
+          <li>Click a photo in the expanded view to zoom in at the cursor.</li>
+          <li>Select a tag in the expanded view to see matching metas across countries.</li>
+          <li>Practice a single country in Scout.</li>
+          <li>Retry missed questions at the end of a round.</li>
+          <li>Keep the photo in view while reviewing answers.</li>
+          <li>Report outdated metas after answering.</li>
         </ul>
       </div>
 
-      <!-- 23 juillet 2026 -->
+      <!-- 25 August 2026 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">23 juillet 2026</h2>
+        <h2 class="text-2xl font-bold">25 August 2026</h2>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Image de header par pays — photos hébergées sur Supabase Storage</li>
-          <li>Métas groupées par tag dans la page pays</li>
-          <li>Tags globaux — plus liés à un pays, réutilisables partout</li>
-          <li>Édition de méta directement dans la dialog de focus</li>
-          <li>Suggestions de tags issues de tous les pays dans le formulaire d'ajout</li>
-          <li>Casse des tags normalisée — première lettre majuscule</li>
-          <li>Tag "daily" renommé en "Official tip"</li>
+          <li>Add a meta from All Metas using the country picker.</li>
+          <li>Filter All Metas by your own contributions.</li>
+          <li>Zoom with the mouse wheel.</li>
+          <li>Answer questions and review feedback in fullscreen.</li>
+          <li>Fixed tag saving when creating a meta.</li>
         </ul>
       </div>
 
-      <!-- 22 juin 2026 -->
+      <!-- 23 July 2026 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">22 juin 2026</h2>
+        <h2 class="text-2xl font-bold">23 July 2026</h2>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Notation des métas dans le quizz — 0 à 5 étoiles après chaque réponse</li>
-          <li>Choix de la source des métas dans le quizz — les tiennes ou celles de la communauté</li>
+          <li>Country header photos hosted on Supabase Storage.</li>
+          <li>Metas grouped by tag on country pages.</li>
+          <li>Tags shared across countries.</li>
+          <li>Edit metas in the expanded view.</li>
+          <li>Tag suggestions from all countries.</li>
+          <li>Consistent capitalization for tags.</li>
+          <li>Renamed “daily” to “Official tip”.</li>
         </ul>
       </div>
 
-      <!-- 18 juin 2026 -->
+      <!-- 22 June 2026 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">18 juin 2026</h2>
+        <h2 class="text-2xl font-bold">22 June 2026</h2>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Correction du chargement des variables d'environnement Supabase et Mapbox</li>
-          <li>Focus automatique sur la barre de recherche à l'ouverture de la country list</li>
-          <li>16 pays GeoGuessr ajoutés : Inde, Vietnam, Népal, Chine, Géorgie, Arménie, Maroc, Égypte, Tunisie, Rwanda, Ouganda, Tanzanie, Madagascar, Zimbabwe, Costa Rica, Paraguay</li>
+          <li>Rate metas after answering.</li>
+          <li>Choose your own metas or community metas.</li>
+        </ul>
+      </div>
+
+      <!-- 18 June 2026 -->
+      <div class="gap-3 mt-2">
+        <h2 class="text-2xl font-bold">18 June 2026</h2>
+        <ul class="list-disc pl-6 mt-2 text-gray-700">
+          <li>Fixed Supabase and Mapbox configuration.</li>
+          <li>Country search focuses when the drawer opens.</li>
+          <li>Added 16 countries including India, Vietnam and Madagascar.</li>
         </ul>
         <p class="mt-4 text-gray-700">
-          <em><strong>La base de données a été entièrement vidée en préparation d'un beta test qui arrive très prochainement. 🎉</strong></em>
+          <em><strong>The database was cleared ahead of beta testing.</strong></em>
         </p>
       </div>
 
-      <!-- 30 avril 2026 -->
+      <!-- 30 April 2026 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">30 avril 2026</h2>
-        <h3 class="text-xl font-semibold text-gray-800">Refonte complète de Scoutr</h3>
+        <h2 class="text-2xl font-bold">30 April 2026</h2>
+        <h3 class="text-xl font-semibold text-gray-800">Scoutr redesign</h3>
         <p class="mt-2 text-gray-700">
-          Scoutr repart de zéro avec une toute nouvelle version, plus rapide et plus agréable à utiliser.
+          Scoutr was rebuilt for a faster experience.
         </p>
-        <h3 class="text-xl font-semibold text-gray-800 mt-3">Nouveautés</h3>
+        <h3 class="text-xl font-semibold text-gray-800 mt-3">New features</h3>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Carte du monde interactive — survole un pays pour le voir, clique pour y accéder</li>
-          <li>Pages pays : capitale, langue, continent, statut de couverture, drapeau et galerie de métas</li>
-          <li>Vue globale de toutes les métas, filtrable par tags</li>
-          <li>Quiz configurable : choix du nombre de questions, portée (tous les pays, un continent, des pays précis), feedback immédiat et récapitulatif final</li>
-          <li>Zoom et déplacement sur les images à la molette ou au glisser-déposer</li>
-          <li>Connexion en un clic via Google</li>
-          <li>Ajout de métas : import d'image, glisser-déposer, tags avec autocomplétion</li>
-          <li>Suppression de métas avec confirmation</li>
-          <li>Recherche de pays par nom ou continent dans la barre latérale</li>
-          <li>Pages About us, Donate, Newsletter et Terms of use</li>
-          <li>Notifications pour confirmer vos actions</li>
+          <li>Interactive world map with country links.</li>
+          <li>Country details, flags and meta galleries.</li>
+          <li>All Metas with tag filters.</li>
+          <li>Quiz settings, feedback and results.</li>
+          <li>Zoom and pan photos.</li>
+          <li>Google sign-in.</li>
+          <li>Image uploads, drag and drop and tag suggestions.</li>
+          <li>Confirmation before deleting a meta.</li>
+          <li>Country and continent search.</li>
+          <li>About, Donate, Newsletter and Terms of use pages.</li>
+          <li>Action notifications.</li>
         </ul>
       </div>
 
-      <!-- 7 octobre 2025 -->
+      <!-- 7 October 2025 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">7 octobre 2025</h2>
-        <h3 class="text-xl font-semibold text-gray-800">Améliorations</h3>
+        <h2 class="text-2xl font-bold">7 October 2025</h2>
+        <h3 class="text-xl font-semibold text-gray-800">Improvements</h3>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Amélioration de la world map</li>
-          <li>Amélioration de l'ajout de méta</li>
-          <li>Amélioration de l'ajout de méta-tag</li>
-          <li>Fermeture de la country-list au clic d'un pays</li>
+          <li>Improved world map.</li>
+          <li>Improved meta creation.</li>
+          <li>Improved tag creation.</li>
+          <li>The drawer closes after selecting a country.</li>
         </ul>
-        <h3 class="text-xl font-semibold text-gray-800">Nouveaux ajouts</h3>
+        <h3 class="text-xl font-semibold text-gray-800">Additions</h3>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Intégration des pages Newsletter, About us, Donate & Terms of use</li>
-          <li>Amélioration de l'ajout de méta</li>
-          <li>Amélioration de l'ajout de méta-tag</li>
+          <li>Added Newsletter, About, Donate and Terms of use.</li>
+          <li>Improved meta creation.</li>
+          <li>Improved tag creation.</li>
         </ul>
       </div>
 
-      <!-- 7 mai 2025 -->
+      <!-- 7 May 2025 -->
       <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">7 mai 2025</h2>
-        <h3 class="text-xl font-semibold text-gray-800">Nouvelles fonctionnalités</h3>
+        <h2 class="text-2xl font-bold">7 May 2025</h2>
+        <h3 class="text-xl font-semibold text-gray-800">New features</h3>
         <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Ajout de metas avec sélection ou création de tag</li>
-          <li>Implémentation de la world map pour sélectionner un pays</li>
+          <li>Create metas with new or existing tags.</li>
+          <li>Select a country on the world map.</li>
         </ul>
       </div>
 

@@ -1,37 +1,41 @@
 <template>
-    <div class="meta-card flex flex-row items-stretch w-full bg-white cursor-pointer border-2 "
-        :class="isMetaHovered ? 'border-black' : 'border-transparent'" @mouseenter="isMetaHovered = true"
+    <div class="meta-card flex flex-row items-stretch w-full bg-white cursor-pointer"
+        @mouseenter="isMetaHovered = true"
         @mouseleave="isMetaHovered = false" @click="openFocus">
-        <div class="image-frame" :class="isMetaHovered ? 'border-r-2 border-black' : 'border-2 border-black'">
+        <div class="image-frame border border-black">
             <img :src="meta.image_url" :alt="`${resolvedTitle} image`" class="h-full w-full object-cover"
                 loading="lazy" />
         </div>
-        <div class="meta-content flex w-full h-full flex-col p-6">
+        <div class="meta-content flex w-full min-w-0 flex-col px-6">
             <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div class="">
-                    <div class="flex items-center gap-2 text-xs uppercase tracking-[0.4em] text-neutral-400">
-                        <!-- <span>{{ primaryTag || 'Meta' }}</span> -->
-                        <span v-if="countryFlag && route.path === '/metas'" class="inline-flex items-center gap-1">
-                            <NuxtLink v-if="countryLink" :to="countryLink" class="flag-chip" aria-label="Voir le pays"
-                                @click.stop>
-                                <span>{{ countryFlag }}</span>
-                                <span class="text-[10px]">{{ countryName || props.meta.country_code }}</span>
-                            </NuxtLink>
-                            <span v-else class="flag-chip">
-                                <span>{{ countryFlag }}</span>
-                                <span class="text-[10px]">{{ countryName || props.meta.country_code }}</span>
-                            </span>
-                        </span>
-                    </div>
-                    <h3 class="text-2xl font-semibold leading-tight">{{ resolvedTitle }}</h3>
+                    <NuxtLink v-if="route.path === '/metas' && meta.country_code && countryLink"
+                        :to="countryLink" class="block w-fit" @click.stop>
+                        <MetaCountry :code="meta.country_code" />
+                    </NuxtLink>
+                    <h3 class="text-2xl leading-tight" :class="isMetaHovered ? 'font-bold' : 'font-normal'">{{ resolvedTitle }}</h3>
                 </div>
-                <div class="flex items-center justify-end gap-3">
+                <div class="flex items-center justify-end gap-2">
+                    <button v-if="meta.scoutr === true" type="button" aria-label="scoutr approved"
+                        class="approval relative flex size-6 shrink-0 items-center justify-center cursor-help"
+                        @click.stop="($event.currentTarget as HTMLButtonElement).focus({ preventScroll: true })"
+                        @keydown.esc.stop="($event.currentTarget as HTMLButtonElement).blur()">
+                        <img src="/favicon.svg" alt="" class="size-5 brightness-0" />
+                        <span aria-hidden="true" class="absolute right-0 top-full z-10 hidden whitespace-nowrap bg-black px-2 py-1 text-xs text-white">scoutr approved</span>
+                    </button>
                     <PictoRow :actions="visibleActions" :isMetaHovered="isMetaHovered" />
                 </div>
             </div>
-            <p class="text-base leading-relaxed text-neutral-700">
-                {{ meta.description || '' }}
-            </p>
+            <MetaDescription :meta="meta" class="max-w-[80ch] text-base leading-relaxed text-neutral-700" />
+            <ul v-if="normalizedTags.length" aria-label="Meta tags" class="mt-auto flex flex-wrap gap-2 pt-3">
+                <li v-for="tag in normalizedTags" :key="tag">
+                    <button type="button" :aria-label="`Filter by ${tag}`"
+                        class="block border border-neutral-300 px-2 py-1 text-xs text-neutral-700 wrap-anywhere cursor-pointer hover:border-black"
+                        @click.stop="emit('filter-tag', tag)">
+                        {{ tag }}
+                    </button>
+                </li>
+            </ul>
         </div>
         <div class="meta-map" aria-hidden="true"></div>
     </div>
@@ -41,19 +45,14 @@
         <transition name="meta-focus">
             <div v-if="isFocused" class="meta-focus-overlay" role="dialog" aria-modal="true"
                 :aria-label="`${resolvedTitle} details`" @click.self="closeFocus">
-                <div class="meta-focus-card">
+                <div ref="focusCard" class="meta-focus-card" :class="{ 'detail-card': !isEditing }" :style="photoSize">
                     <div class="meta-focus-body">
                         <div class="meta-focus-header">
-                            <h2 class="meta-focus-title">{{ isEditing ? 'Edit meta' : resolvedTitle }}</h2>
+                            <h2 v-if="isEditing" class="meta-focus-title">Edit meta</h2>
+                            <MetaCountry v-else-if="meta.country_code" :code="meta.country_code" class="min-w-0 wrap-anywhere" />
                             <div class="meta-focus-actions">
-                                <template v-if="!isEditing">
-                                    <button v-for="action in focusActions" :key="`${action.label}-focus`" type="button"
-                                        :aria-label="action.label" class="meta-focus-action" :disabled="action.disabled"
-                                        :aria-disabled="action.disabled" @click.stop="!action.disabled && action.action()">
-                                        <img :src="getIcon(action)" alt="" />
-                                    </button>
-                                </template>
-                                <button type="button" class="meta-focus-close" @click="closeFocus" aria-label="Fermer">
+                                <PictoRow v-if="!isEditing && focusActions.length" :actions="focusActions" detail />
+                                <button ref="closeButton" type="button" class="meta-focus-close" @click="closeFocus" aria-label="Fermer">
                                     <UIcon name="i-lucide-x" class="cursor-pointer size-6" />
                                 </button>
                             </div>
@@ -126,6 +125,7 @@
                         <template v-else>
                             <div
                                 class="meta-focus-media"
+                                @click="onLbClick"
                                 :style="{ cursor: lbDragging ? 'grabbing' : lbScale > 1 ? 'grab' : 'zoom-in' }"
                                 @wheel.prevent="onLbWheel"
                                 @mousedown="onLbMouseDown"
@@ -134,10 +134,11 @@
                                 @mouseleave="onLbMouseUp"
                             >
                                 <img
+                                    ref="focusImage"
+                                    @load="measurePhoto"
                                     :src="meta.image_url"
                                     :alt="`${resolvedTitle} image`"
-                                    :style="{ transform: `scale(${lbScale}) translate(${lbTranslateX / lbScale}px, ${lbTranslateY / lbScale}px)`, transformOrigin: 'center center', transition: lbDragging ? 'none' : 'transform 0.15s ease' }"
-                                    style="width:100%;height:100%;object-fit:cover;user-select:none;"
+                                    :style="{ transform: `translate(${lbTranslateX}%, ${lbTranslateY}%) scale(${lbScale})`, transformOrigin: 'center center', transition: lbDragging ? 'none' : 'transform 0.15s ease' }"
                                     draggable="false"
                                 />
                                 <button
@@ -147,7 +148,24 @@
                                     @click.stop="lbReset"
                                 >Reset zoom</button>
                             </div>
-                            <p class="meta-focus-description">{{ meta.description || '' }}</p>
+                            <section class="detail-copy">
+                                <h2 class="meta-focus-title">{{ resolvedTitle }}</h2>
+                                <span v-if="meta.scoutr" class="flex items-center gap-2 text-xs font-semibold">
+                                    <img src="/favicon.svg" alt="" class="size-4 brightness-0" />
+                                    Scoutr Approved
+                                </span>
+                                <MetaDescription :meta="meta" class="meta-focus-description">
+                                    <ul v-if="normalizedTags.length" aria-label="Meta tags" class="flex flex-wrap gap-2">
+                                        <li v-for="tag in normalizedTags" :key="tag">
+                                            <NuxtLink :to="{ path: '/metas', query: { tag } }"
+                                                class="block border border-neutral-300 px-2 py-1 text-xs wrap-anywhere hover:border-black"
+                                                @click.exact="openTag(tag)">
+                                                {{ tag }}
+                                            </NuxtLink>
+                                        </li>
+                                    </ul>
+                                </MetaDescription>
+                            </section>
                         </template>
                     </div>
                 </div>
@@ -162,6 +180,7 @@ import { useRoute } from 'vue-router'
 import type { Meta } from '@/types/meta'
 import { useAuthStore } from '~/stores/auth'
 import { deleteMeta as apiDeleteMeta, updateMeta as apiUpdateMeta } from '~/lib/supabase.api'
+import { encodeScoutrPhoto } from '~/lib/scoutrPhoto'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import expandIcon from '@/assets/icons/expand.svg'
 import hoverExpandIcon from '@/assets/icons/expanding.svg'
@@ -169,11 +188,14 @@ import editIcon from '@/assets/icons/edit.svg'
 import hoverEditIcon from '@/assets/icons/editing.svg'
 import trashIcon from '@/assets/icons/trash.svg'
 import hoverTrashIcon from '@/assets/icons/trashOpen.svg'
+import MetaCountry from './MetaCountry.vue'
 import PictoRow from './PictoRow.vue'
 
-const props = defineProps<{ meta: Meta }>()
+const props = defineProps<{ meta: Meta; openOnMount?: boolean }>()
 const route = useRoute()
 const emit = defineEmits<{
+    (e: 'filter-tag', tag: string): void
+    (e: 'reselect-tag', tag: string): void
     (e: 'edit', meta: Meta): void
     (e: 'deleted', metaId: string): void
     (e: 'error', message: string): void
@@ -182,7 +204,19 @@ const emit = defineEmits<{
 
 const authStore = useAuthStore()
 const supabase = useSupabaseClient()
-const isLogged = computed(() => authStore.isLogged)
+// UI mirrors metas_owner_and_scoutr_admin_access. Supabase enforces permissions.
+const metaAdminId = 'c23f32bc-5ef0-4c91-ae0c-e40270e9ad6f'
+const canManage = computed(() => {
+    const id = authStore.user?.id
+    return !!id && (id === metaAdminId || (props.meta.scoutr === false && props.meta.user_id === id))
+})
+
+function mutationError(error: { code?: string } | null, action: 'edit' | 'delete') {
+    if (error?.code === 'PGRST116' || error?.code === '42501') {
+        return `This meta no longer exists or you don’t have permission to ${action} it.`
+    }
+    return `Unable to ${action} this meta. Please try again.`
+}
 const toast = useToast()
 
 // ─── Edit mode ───────────────────────────────────────────────────────────────
@@ -257,15 +291,16 @@ const resetEditImage = () => {
 }
 
 const submitEdit = async () => {
-    if (!editForm.name || editSubmitting.value) return
+    if (!canManage.value || !editForm.name || editSubmitting.value) return
     editSubmitting.value = true
     editError.value = null
     try {
         let imageUrl = props.meta.image_url
         if (editNewFile.value) {
-            const ext = editNewFile.value.name.split('.').pop()
+            const file = props.meta.scoutr === true ? await encodeScoutrPhoto(editNewFile.value) : editNewFile.value
+            const ext = file.name.split('.').pop()
             const name = `public/${crypto.randomUUID()}.${ext}`
-            const { error: upErr } = await supabase.storage.from('images').upload(name, editNewFile.value)
+            const { error: upErr } = await supabase.storage.from('images').upload(name, file)
             if (upErr) throw upErr
             imageUrl = supabase.storage.from('images').getPublicUrl(name).data.publicUrl
         }
@@ -278,10 +313,10 @@ const submitEdit = async () => {
         })
         if (error) throw error
         emit('updated', data as Meta)
-        toast.add({ title: 'Méta mise à jour', color: 'green' })
+        toast.add({ title: 'Méta mise à jour', color: 'neutral' })
         isEditing.value = false
     } catch (err: any) {
-        editError.value = err?.message ?? 'Unable to save.'
+        editError.value = mutationError(err, 'edit')
     } finally {
         editSubmitting.value = false
     }
@@ -292,12 +327,11 @@ type Action = {
     name: string
     icon: string
     label: string
-    isHovered: boolean
     hoverIcon: string
     showOnFocus: boolean
     action: () => void
     disabled?: boolean
-    requiresAuth?: boolean
+    requiresManagement?: boolean
 }
 
 const isFocused = ref(false)
@@ -305,13 +339,11 @@ const openFocus = () => {
     isFocused.value = true
 }
 
+onMounted(() => { if (props.openOnMount) openFocus() })
 const isMetaHovered = ref(false)
 
 const onEditMeta = () => {
-    if (!isLogged.value) {
-        toast.add({ title: 'Connexion requise', description: 'Identifiez-vous pour modifier une méta.', color: 'amber' })
-        return
-    }
+    if (!canManage.value) return
     if (!isFocused.value) isFocused.value = true
     openEdit()
 }
@@ -319,55 +351,40 @@ const onEditMeta = () => {
 const isDeleting = ref(false)
 
 const onDeleteMeta = async () => {
-    if (isDeleting.value) return
-    if (!isLogged.value) {
-        toast.add({ title: 'Connexion requise', description: 'Identifiez-vous pour supprimer une méta.', color: 'amber' })
-        return
-    }
+    if (!canManage.value || isDeleting.value) return
     const confirmed = window.confirm('Supprimer cette méta ? Cette action est irréversible.')
     if (!confirmed) return
     try {
         isDeleting.value = true
         const { error } = await apiDeleteMeta(props.meta.id)
         if (error) throw error
-        toast.add({ title: 'Méta supprimée', description: `${resolvedTitle.value} a été retirée.`, color: 'green' })
+        toast.add({ title: 'Méta supprimée', description: `${resolvedTitle.value} a été retirée.`, color: 'neutral' })
         emit('deleted', props.meta.id)
         closeFocus()
     } catch (err: any) {
-        const message = err?.message ?? 'Impossible de supprimer la méta.'
-        toast.add({ title: 'Erreur', description: message, color: 'red' })
-        emit('error', message)
+        emit('error', mutationError(err, 'delete'))
     } finally {
         isDeleting.value = false
     }
 }
 const actions = reactive<Action[]>([
-    { icon: expandIcon, action: openFocus, name: 'expand', label: 'Expand meta details', isHovered: isMetaHovered.value, hoverIcon: hoverExpandIcon, showOnFocus: false },
-    { icon: editIcon, action: onEditMeta, name: 'edit', label: 'Edit meta', isHovered: false, hoverIcon: hoverEditIcon, showOnFocus: true, requiresAuth: true },
-    { icon: trashIcon, action: onDeleteMeta, name: 'delete', label: 'Delete meta', isHovered: false, hoverIcon: hoverTrashIcon, showOnFocus: true, requiresAuth: true },
+    { icon: expandIcon, action: openFocus, name: 'expand', label: 'Expand meta details', hoverIcon: hoverExpandIcon, showOnFocus: false },
+    { icon: editIcon, action: onEditMeta, name: 'edit', label: 'Edit meta', hoverIcon: hoverEditIcon, showOnFocus: true, requiresManagement: true },
+    { icon: trashIcon, action: onDeleteMeta, name: 'delete', label: 'Delete meta', hoverIcon: hoverTrashIcon, showOnFocus: true, requiresManagement: true },
 ])
 
-const visibleActions = computed(() => {
-    return actions.map((action) => {
-        const disabledByAuth = action.requiresAuth && !isLogged.value
-        const disabledByDeletion = action.label === 'Delete meta' && isDeleting.value
-        return {
-            ...action,
-            disabled: action.disabled || disabledByAuth || disabledByDeletion,
-        }
-    })
+const visibleActions = computed(() => actions
+    .filter(action => !action.requiresManagement || canManage.value)
+    .map(action => ({
+        ...action,
+        disabled: action.disabled || (action.name === 'delete' && isDeleting.value),
+    })))
+
+watch(canManage, allowed => {
+    if (!allowed && isEditing.value) cancelEdit()
 })
 
 const focusActions = computed(() => visibleActions.value.filter((action) => action.showOnFocus))
-
-
-
-const getIcon = (action: Action) => {
-    const shouldHover = action.label === 'Expand meta details'
-        ? action.isHovered || isMetaHovered.value
-        : action.isHovered
-    return shouldHover ? action.hoverIcon : action.icon
-}
 
 const normalizedTags = computed(() => {
     if (!props.meta.tags) return []
@@ -381,7 +398,6 @@ const normalizedTags = computed(() => {
     return []
 })
 
-const primaryTag = computed(() => normalizedTags.value[0] || null)
 
 
 const closeFocus = () => {
@@ -390,38 +406,102 @@ const closeFocus = () => {
     lbReset()
 }
 
+const openTag = (tag: string) => {
+    closeFocus()
+    if (route.path === '/metas' && route.query.tag === tag) emit('reselect-tag', tag)
+}
+
+const focusCard = ref<HTMLElement | null>(null)
+const closeButton = ref<HTMLButtonElement | null>(null)
+let previousFocus: HTMLElement | null = null
+
 const handleKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && isFocused.value) {
+    if (!isFocused.value) return
+    if (event.key === 'Tab' && focusCard.value) {
+        const controls = focusCard.value.querySelectorAll<HTMLElement>('button:enabled, a[href], input:not([type=hidden]):enabled, textarea:enabled, select:enabled')
+        const first = controls[0]
+        const last = controls[controls.length - 1]
+        if (document.activeElement === (event.shiftKey ? first : last)) {
+            event.preventDefault()
+            ;(event.shiftKey ? last : first)?.focus()
+        }
+    }
+    if (event.key === 'Escape') {
         closeFocus()
     }
 }
 
 // ─── Lightbox zoom/pan ────────────────────────────────────────────────────────
 const lbScale = ref(1)
+const focusImage = ref<HTMLImageElement | null>(null)
+const photoSize = ref<Record<string, string>>({})
+function measurePhoto() {
+    const image = focusImage.value
+    if (!image?.naturalHeight) return
+    photoSize.value = {
+        '--photo-width': image.naturalWidth + 'px',
+        '--photo-ratio': String(image.naturalWidth / image.naturalHeight),
+    }
+}
 const lbTranslateX = ref(0)
 const lbTranslateY = ref(0)
 const lbDragging = ref(false)
-let lbDragStart = { x: 0, y: 0, tx: 0, ty: 0 }
+let lbDragStart = { x: 0, y: 0 }
+let lbMoved = false
+
+// Translation percentages are relative to the image, including when it is smaller than the frame.
+function setLbPosition(x: number, y: number) {
+    const image = focusImage.value
+    const frame = image?.parentElement
+    if (!image || !frame) return
+    const clamp = (offset: number, size: number, viewport: number) => {
+        const limit = size ? Math.max(0, lbScale.value - viewport / size) * 50 : 0
+        return Math.max(-limit, Math.min(limit, offset))
+    }
+    lbTranslateX.value = clamp(x, image.clientWidth, frame.clientWidth)
+    lbTranslateY.value = clamp(y, image.clientHeight, frame.clientHeight)
+}
 
 function lbReset() {
+    lbDragging.value = false
     lbScale.value = 1
     lbTranslateX.value = 0
     lbTranslateY.value = 0
 }
+function onLbClick(e: MouseEvent) {
+    if (lbMoved || e.detail > 1) return
+    if (lbScale.value > 1) return lbReset()
+    const rect = focusImage.value?.getBoundingClientRect()
+    if (!rect?.width || !rect.height) return
+    lbScale.value = 2
+    // At 2×, offset the image by the distance from the pointer to its centre.
+    setLbPosition(
+        50 - (e.clientX - rect.left) * 100 / rect.width,
+        50 - (e.clientY - rect.top) * 100 / rect.height,
+    )
+}
 function onLbWheel(e: WheelEvent) {
     const delta = e.deltaY > 0 ? 0.9 : 1.1
     lbScale.value = Math.min(8, Math.max(1, lbScale.value * delta))
-    if (lbScale.value === 1) { lbTranslateX.value = 0; lbTranslateY.value = 0 }
+    setLbPosition(lbTranslateX.value, lbTranslateY.value)
 }
 function onLbMouseDown(e: MouseEvent) {
+    lbMoved = false
     if (lbScale.value <= 1) return
     lbDragging.value = true
-    lbDragStart = { x: e.clientX, y: e.clientY, tx: lbTranslateX.value, ty: lbTranslateY.value }
+    lbDragStart = { x: e.clientX, y: e.clientY }
 }
 function onLbMouseMove(e: MouseEvent) {
     if (!lbDragging.value) return
-    lbTranslateX.value = lbDragStart.tx + (e.clientX - lbDragStart.x)
-    lbTranslateY.value = lbDragStart.ty + (e.clientY - lbDragStart.y)
+    if (!lbMoved && Math.hypot(e.clientX - lbDragStart.x, e.clientY - lbDragStart.y) < 3) return
+    lbMoved = true
+    const image = focusImage.value
+    if (!image?.clientWidth || !image.clientHeight) return
+    setLbPosition(
+        lbTranslateX.value + (e.clientX - lbDragStart.x) * 100 / image.clientWidth,
+        lbTranslateY.value + (e.clientY - lbDragStart.y) * 100 / image.clientHeight,
+    )
+    lbDragStart = { x: e.clientX, y: e.clientY }
 }
 function onLbMouseUp() {
     lbDragging.value = false
@@ -433,45 +513,20 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', handleKeyDown)
-    document.body.style.overflow = ''
+    if (isFocused.value) document.body.style.overflow = ''
 })
 
 watch(isFocused, (focused) => {
+    if (focused) {
+        previousFocus = document.activeElement as HTMLElement | null
+        nextTick(() => closeButton.value?.focus({ preventScroll: true }))
+    } else {
+        previousFocus?.focus({ preventScroll: true })
+    }
     document.body.style.overflow = focused ? 'hidden' : ''
 })
 ///// gestion du titre à afficher
 const resolvedTitle = computed(() => props.meta.title || props.meta.name || 'Meta')
-
-// computed country flag (emoji) from 2-letter country code
-const countryFlag = computed(() => {
-    const code = props.meta.country_code?.trim()
-    if (!code || code.length !== 2) return null
-    const upper = code.toUpperCase()
-    const cp = Array.from(upper).map(c => 127397 + c.charCodeAt(0))
-    try {
-        return String.fromCodePoint(...cp)
-    } catch {
-        return null
-    }
-})
-
-// try to resolve country name for tooltip (uses Intl if available)
-const countryName = computed(() => {
-    const code = props.meta.country_code?.trim()?.toUpperCase()
-    if (!code) return null
-    try {
-        // Intl.DisplayNames may not be available in all environments
-        // fallback to the raw code if not
-        // @ts-ignore
-        if (typeof Intl !== 'undefined' && (Intl as any).DisplayNames) {
-            // @ts-ignore
-            return new Intl.DisplayNames(['en'], { type: 'region' }).of(code)
-        }
-    } catch (e) {
-        // ignore
-    }
-    return null
-})
 
 // link to country page (assumes route /country/:code)
 const countryLink = computed(() => {
@@ -482,8 +537,17 @@ const countryLink = computed(() => {
 </script>
 
 <style scoped>
+.approval:focus span { display: block; }
+@media (hover: hover) {
+    .approval:hover span { display: block; }
+}
+@media (pointer: coarse) {
+    .approval::before { content: ''; position: absolute; inset: -10px -6px; }
+}
+
 .meta-card {
-    overflow: hidden;
+    overflow: clip;
+    overflow-clip-margin: 5px;
     box-sizing: border-box;
 }
 
@@ -491,9 +555,14 @@ const countryLink = computed(() => {
     position: relative;
     width: 220px;
     min-width: 220px;
-    height: 180px;
+    min-height: 180px;
     background: #d7cfce;
     overflow: hidden;
+}
+
+.image-frame > img {
+    position: absolute;
+    inset: 0;
 }
 
 .meta-content {
@@ -503,19 +572,8 @@ const countryLink = computed(() => {
 @media (min-width: 768px) {
     .image-frame {
         width: 400px;
-        height: 200px;
+        min-height: 200px;
     }
-}
-
-.flag-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    border-radius: 999px;
-    border: 1px solid rgba(0, 0, 0, 0.1);
-    padding: 2px 10px;
-    font-size: 12px;
-    line-height: 1;
 }
 
 .meta-map {
@@ -535,8 +593,8 @@ const countryLink = computed(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    background-color: rgba(0, 0, 0, 0.5);
-    backdrop-filter: blur(10px);
+    background-color: rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(5px);
     padding: 24px;
     z-index: 1000;
 }
@@ -569,16 +627,98 @@ const countryLink = computed(() => {
     gap: 16px;
 }
 
-.meta-focus-media {
-    position: relative;
-    flex: 1 1 auto;
-    display: flex;
+.detail-card {
+    --preferred-width: min(92vw, clamp(1200px, var(--photo-width, 1085px) / 0.7, 1550px));
+    --copy-width: max(300px, var(--preferred-width) * 0.3);
+    width: min(var(--preferred-width), 89dvh * var(--photo-ratio, 1) + var(--copy-width) + 2px);
+    max-width: none;
+    padding: 0;
+    border-width: 1px;
+    color: #171717;
+}
+
+.detail-card .meta-focus-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--copy-width);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0;
+    max-height: 90dvh;
+}
+
+.detail-card .meta-focus-header {
+    grid-column: 2;
     align-items: center;
-    justify-content: center;
-    border: 2px solid #000000;
-    background-color: #d7cfce;
+    padding: 12px 18px 12px clamp(20px, 2vw, 36px);
+}
+
+.detail-card .meta-focus-actions {
+    margin-left: auto;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.detail-card .meta-focus-close {
+    display: grid;
+    place-items: center;
+}
+
+.detail-card button {
+    min-width: 36px;
+    min-height: 36px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .meta-focus-close > * { transition: transform 200ms ease-out; }
+    .meta-focus-close:hover > * { transform: rotate(90deg) scale(1.15); }
+}
+
+.meta-focus-media {
+    grid-area: 1 / 1 / 3 / 2;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: min(316px, 65dvh);
     overflow: hidden;
-    min-height: 360px;
+}
+
+.meta-focus-media > img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    user-select: none;
+}
+
+.detail-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 12px clamp(20px, 2vw, 36px) 28px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.detail-copy > * { flex: none; }
+.detail-copy .meta-focus-title { font-size: clamp(24px, 2vw, 34px); }
+.detail-copy :deep(a[target="_blank"]) { margin-top: auto; color: #666; }
+
+@media (max-width: 900px) {
+    .meta-focus-overlay { padding: 10px; }
+    .detail-card { width: min(100%, max(320px, 55dvh * var(--photo-ratio, 1))); }
+    .detail-card .meta-focus-body {
+        display: block;
+        overflow-y: auto;
+    }
+    .detail-card .meta-focus-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: white;
+        padding: 5px 10px;
+    }
+    .detail-card button { min-width: 44px; min-height: 44px; }
+    .meta-focus-media { min-height: 0; }
+    .detail-copy { padding: 22px; }
 }
 
 .meta-focus-zoom-reset {
@@ -606,11 +746,9 @@ const countryLink = computed(() => {
 }
 
 .meta-focus-description {
-    font-size: 18px;
-    line-height: 1.4;
+    font-size: 16px;
+    line-height: 1.55;
     white-space: pre-line;
-    overflow-y: auto;
-    padding-right: 8px;
 }
 
 .country-flag {
@@ -629,18 +767,6 @@ const countryLink = computed(() => {
 .meta-focus-actions {
     display: flex;
     gap: 12px;
-}
-
-.meta-focus-action {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-}
-
-.meta-focus-action img {
-    width: 25px;
-    height: 25px;
 }
 
 .edit-image-panel {

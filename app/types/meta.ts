@@ -1,5 +1,7 @@
 export interface Meta {
     id: string
+    scoutr: boolean
+    outdated_reports: number
     idx?: number
     user_id?: string
     country_code?: string
