@@ -34,6 +34,16 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.1.1',
+    groups: [
+      {
+        title: 'Feedback',
+        details: ['The “Give your feedback” button now appears only when you’re signed in.'],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.1.0',
     groups: [
       {

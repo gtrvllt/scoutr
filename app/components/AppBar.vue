@@ -39,8 +39,8 @@
         </div>
 
         <div class="header-account-actions z-[110] shrink-0 pl-4 h-full flex items-center">
-            <FeedbackDialog />
             <ClientOnly>
+                <FeedbackDialog v-if="authStore.isLogged" />
                 <UserMenu />
             </ClientOnly>
         </div>
@@ -59,10 +59,12 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { useAuthStore } from '~/stores/auth'
 import burgerIcon from '@/assets/icons/burger.svg'
 import burgerHoverIcon from '@/assets/icons/burger2.svg'
 import closeIcon from '@/assets/icons/close.svg'
 
+const authStore = useAuthStore()
 const burgerMenuOpen = ref(false)
 const route = useRoute()
 watch(() => route.fullPath, () => { burgerMenuOpen.value = false })
