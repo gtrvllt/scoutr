@@ -1,0 +1,34 @@
+// Regenerate the local SVG path cache from the same Natural Earth data as HomeMap.
+// Optional first argument: path to a downloaded countries.geojson.
+import { readFile, writeFile } from 'node:fs/promises'
+const source = 'https://raw.githubusercontent.com/datasets/geo-boundaries-world-110m/master/countries.geojson'
+// --france ne_50m_admin_0_countries.geojson updates only metropolitan France.
+const franceOnly = process.argv[2] === '--france'
+const output = new URL('../app/data/countryOutlines.json', import.meta.url)
+const data = franceOnly ? JSON.parse(await readFile(process.argv[3], 'utf8')) : process.argv[2] ? JSON.parse(await readFile(process.argv[2], 'utf8')) : await (await fetch(source)).json()
+const paths = franceOnly ? JSON.parse(await readFile(output, 'utf8')) : {}
+for (const { properties, geometry } of data.features) {
+  if (franceOnly && properties.ADMIN !== 'France') continue
+  const code = franceOnly ? 'FR' : properties.iso_a2
+  if (!/^[A-Z]{2}$/.test(code) || !geometry) continue
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+  // Keep the mainland legible when distant territories would dominate the bounds.
+  const rings = polygons.map(([ring]) => ring).filter(ring =>
+    code !== 'FR' || (ring[0][0] > -10 && ring[0][0] < 10 && ring[0][1] > 40))
+  const points = rings.flat()
+  const lat = points.map(p => p[1])
+  const top = Math.max(...lat)
+  const height = top - Math.min(...lat)
+  const longitude = x => ['RU', 'FJ'].includes(code) && x < 0 ? x + 360 : x
+  const lon = points.map(p => longitude(p[0]))
+  const left = Math.min(...lon)
+  const ratio = Math.cos((top - height / 2) * Math.PI / 180)
+  const width = (Math.max(...lon) - left) * ratio
+  const scale = 492 / Math.max(width, height)
+  const round = franceOnly ? n => Math.round(n * 10) / 10 : Math.round
+  paths[code] = rings.map(ring => 'M' + ring.map(([x, y]) =>
+    [round(250 + ((longitude(x) - left) * ratio - width / 2) * scale),
+     round(250 + (top - y - height / 2) * scale)].join(',')
+  ).join(' ') + 'Z').join('')
+}
+await writeFile(output, JSON.stringify(paths, null, 2) + '\n')

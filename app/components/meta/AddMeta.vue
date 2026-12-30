@@ -2,8 +2,8 @@
   <div class="add-meta-container space-y-4" :inert="!countryCode || submitting" :aria-busy="submitting">
     <transition name="fade">
       <div class="add-meta-block" :class="hideClose ? '' : 'border-2 border-black'">
-        <form id="add-meta-form" @submit.prevent="onSubmit">
-          <div v-if="isCreating" class="flex flex-col gap-6 bg-white/95 lg:flex-row" :class="noPadding ? 'px-0 py-4' : 'p-6'">
+        <form id="add-meta-form" :class="{ 'add-meta-open': isCreating }" @submit.prevent="onSubmit">
+          <div v-if="isCreating" class="add-meta-fields flex flex-col gap-6 bg-white/95 lg:flex-row" :class="noPadding ? 'px-0 py-4' : 'p-6'">
             <div class="media-panel flex flex-1 cursor-pointer flex-col " @dragover.prevent @drop.prevent="onDrop">
               <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
               <div class="image-container border-2 border-black">
@@ -27,10 +27,11 @@
               </div>
               <input ref="pasteInput" type="text" class="border-2 border-black px-4 py-2 mt-2 text-sm"
                 aria-label="Paste an image" placeholder="Or paste your image" @paste.prevent="onPaste" @click.prevent="" />
+              <MetaGalleryPicker v-model="extraPhotos" class="mt-4" />
             </div>
 
             <div class="flex flex-1 flex-col gap-4">
-              <div class="flex flex-col gap-4 lg:flex-row">
+              <div class="meta-name-tags flex flex-col gap-4 lg:flex-row">
                 <input v-model="form.name" type="text" class="w-full px-5 py-2 text-base h-10 shadow-inner"
                   aria-label="Meta name" placeholder="Meta name" />
                 <div class="tag-select w-full px-4">
@@ -70,6 +71,7 @@
 
               <textarea v-model="form.description" rows="3" class="w-full shadow-inner px-5 py-4 text-base"
                 aria-label="Description (optional)" placeholder="Description (optional)"></textarea>
+              <MetaLocationPicker :country-code="countryCode" v-model="location" @update:pending="locationPending = $event" />
             </div>
             <img v-if="!hideClose" class="close-add-meta cursor-pointer" :src="closeIcon" @click="onClose">
           </div>
@@ -80,7 +82,7 @@
           <button type="button"
             class="add-meta-button group flex items-center justify-center transition hover:bg-black hover:text-white cursor-pointer"
             :class="isCreating ? 'border-1 border-black' : ''"
-            :disabled="isCreating && (!country || submitting)"
+            :disabled="isCreating && (!country || submitting || locationPending)"
             :style="{ width: isCreating ? (noPadding ? '100%' : 'calc(100% - 48px)') : '100%', margin: isCreating ? (noPadding ? '0' : '24px') : '0' }"
             @click="onSubmit">
 
@@ -122,6 +124,9 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import { useAuthStore } from '~/stores/auth'
 import { createMeta as apiCreateMeta } from '~/lib/supabase.api'
+import { type MetaLocation } from '~/lib/metaLocation'
+import MetaLocationPicker from './MetaLocationPicker.vue'
+import { uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 import closeIcon from '@/assets/icons/close.svg'
 const onClose = () => {
   isCreating.value = false
@@ -136,10 +141,14 @@ const supabase = useSupabaseClient()
 const authStore = useAuthStore()
 
 const isCreating = ref(props.open || !props.country)
+defineExpose({ isCreating })
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
 const showErrors = ref(false)
 const preview = ref<string | null>(null)
+const extraPhotos = ref<ExtraPhoto[]>([])
+const location = ref<MetaLocation | null>(null)
+const locationPending = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const pasteInput = ref<HTMLInputElement | null>(null)
 const availableTagNames = ref<string[]>([])
@@ -158,7 +167,7 @@ const form = reactive({
 
 const countryCode = computed(() => props.country?.code?.toUpperCase?.())
 
-const isValid = computed(() => !!form.name.trim() && !!form.file && !!countryCode.value && selectedTags.value.length > 0)
+const isValid = computed(() => !!form.name.trim() && !!form.file && !!countryCode.value && selectedTags.value.length > 0 && !locationPending.value)
 
 // Move loadTags definition above watcher to fix ReferenceError
 const loadTags = async () => {
@@ -369,6 +378,10 @@ const ensureAccess = () => {
     authStore.isLoginOpen = true
     return false
   }
+  if (!authStore.hasUsername) {
+    submitError.value = authStore.needsUsername ? 'Choose your username before creating a meta.' : 'Your profile is not ready. Try again from the account menu.'
+    return false
+  }
   return true
 }
 
@@ -378,13 +391,16 @@ const submit = async () => {
   submitError.value = null
   try {
     const imageUrl = await uploadImage(form.file)
+    const additional = await uploadExtraPhotos(extraPhotos.value, file => uploadImage(renameFile(file)))
     const payload = {
       name: form.name.trim(),
       description: form.description,
       tags: JSON.stringify(selectedTags.value),
       image_url: imageUrl,
       country_code: countryCode.value,
-      user_id: authStore.user?.id
+      user_id: authStore.user?.id,
+      created_by: authStore.user?.id,
+      metadata: additional.length || location.value ? { ...(additional.length ? { additional_image_urls: additional } : {}), ...(location.value ? { location: location.value } : {}) } : null
     }
     const { data, error } = await apiCreateMeta(payload)
     if (error) throw error
@@ -401,6 +417,9 @@ const submit = async () => {
 
 const resetForm = () => {
   form.name = ''
+  extraPhotos.value = []
+  location.value = null
+  locationPending.value = false
   form.description = ''
   form.file = null
   revokePreview()

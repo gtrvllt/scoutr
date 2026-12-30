@@ -3,12 +3,12 @@
     <div v-if="pending" class="text-sm text-neutral-500">Loading country…</div>
     <p v-else-if="error" class="text-sm text-black">{{ error.statusMessage || error.message }}</p>
     <div v-else-if="country" class="isolate">
-      <div ref="hero"><CountryHeader :country="country" /></div>
+      <div ref="hero" :inert="metaList?.creating" :class="{ 'blur-[4px]': metaList?.creating }"><CountryHeader :country="country" /></div>
       <div class="country-content country-width">
-        <svg v-if="outline" aria-hidden="true" class="watermark" viewBox="0 0 500 500" fill="none">
+        <svg v-if="outline" aria-hidden="true" class="watermark" :class="{ 'watermark-fr': normalizedCode === 'FR' }" viewBox="0 0 500 500" fill="none">
           <path :d="outline" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
         </svg>
-        <MetaList :country="{ code: country.code, name: country.name }" />
+        <MetaList ref="metaList" :country="{ code: country.code, name: country.name }" />
       </div>
     </div>
     <p v-else class="text-sm text-neutral-500">Country not found.</p>
@@ -29,6 +29,7 @@ const route = useRoute()
 const supabase = useSupabaseClient()
 
 const headerLeaving = ref(false)
+const metaList = useTemplateRef<InstanceType<typeof MetaList>>('metaList')
 const hero = useTemplateRef<HTMLElement>('hero')
 const pastHero = ref(false)
 watch(hero, (element, _, onCleanup) => {
@@ -121,10 +122,44 @@ const { data: country, pending, error } = await useAsyncData(
   pointer-events: none;
   user-select: none;
 }
+.watermark-fr { opacity: .3; }
+.watermark-fr path {
+  fill: currentColor;
+  fill-opacity: .2;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
 .country-content :deep(.meta-map) { display: none; }
 .country-content :deep(.meta-card) {
   background: transparent;
   gap: clamp(16px, 3vw, 46px);
+}
+.country-content :deep(.add-meta-fields) { background-color: transparent; }
+.country-content :deep(.add-meta-fields :is(input[type="text"], textarea)) {
+  border: 1px solid black;
+}
+.country-content :deep(.add-meta-fields .tag-select) { padding-inline: 0; }
+.country-content :deep(.meta-name-tags input) {
+  box-sizing: border-box;
+  height: max(40px, 2.5rem);
+  min-width: 0;
+}
+.country-content :deep(.add-meta-fields :is(input, textarea):focus-visible) {
+  outline: 2px solid black;
+  outline-offset: 2px;
+}
+.country-content :deep(.add-meta-open:is(:hover, :focus-within)),
+.country-content :deep(.meta-card:is(:hover, :focus-within)),
+.country-content :deep(input[type="search"]:is(:hover, :focus)),
+.country-content :deep(.country-tag:not([aria-pressed="true"]):is(:hover, :focus-visible)),
+.country-content :deep(.add-meta-button:is(:hover, :focus-visible)) {
+  background-color: rgb(255 255 255 / 10%);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.country-content :deep(.add-meta-button:is(:hover, :focus-visible)),
+.country-content :deep(.add-meta-button:hover svg) {
+  color: black;
 }
 .country-content :deep(.image-frame) {
   flex: 0 0 37%;

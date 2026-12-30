@@ -4,6 +4,7 @@
         <CountryList />
         <slot />
         <LoginDialog v-model:isOpen="authStore.isLoginOpen" />
+        <ClientOnly><UsernameDialog /></ClientOnly>
     </div>
 </template>
 <script setup lang="ts">

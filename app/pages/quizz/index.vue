@@ -183,16 +183,18 @@
               draggable="false"
             />
 
-            <button class="absolute left-2 top-3 min-h-11 px-2 bg-black/70 text-white" aria-label="Quit quiz" @click="quitQuiz">← Quit</button>
-            <div class="absolute top-3 right-3 flex items-center gap-2 backdrop-blur-sm bg-black/50 px-3 py-1.5">
-              <span class="text-base font-medium tabular-nums text-white/80">
-                {{ currentIndex + 1 }}<span class="text-white/50">/{{ totalQuestions }}</span>
-              </span>
-              <button aria-label="Exit fullscreen" class="grid size-11 place-items-center bg-white cursor-pointer hover:ring-2 hover:ring-black" @click.stop="closeFullscreen">
-                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.25"><path d="M20 4l-6 6m0-6v6h6M4 20l6-6m-6 0h6v6" /></svg>
-              </button>
+            <div class="absolute top-3 left-2 right-3 flex gap-2 text-base text-white pointer-events-none">
+              <button class="pointer-events-auto mr-auto px-2 bg-black/70" aria-label="Quit quiz" @click="quitQuiz">← Quit</button>
+              <button v-if="lbScale !== 1" class="pointer-events-auto px-2 sm:px-3 bg-black/70 hover:bg-black cursor-pointer" @click.stop="lbReset">Reset zoom</button>
+              <div class="pointer-events-auto flex items-center gap-2 backdrop-blur-sm bg-black/50 px-1.5 sm:px-3 py-1.5">
+                <span class="text-base font-medium tabular-nums text-white/80">
+                  {{ currentIndex + 1 }}<span class="text-white/50">/{{ totalQuestions }}</span>
+                </span>
+                <button aria-label="Exit fullscreen" class="grid size-11 place-items-center bg-white cursor-pointer hover:ring-2 hover:ring-black" @click.stop="closeFullscreen">
+                  <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.25"><path d="M20 4l-6 6m0-6v6h6M4 20l6-6m-6 0h6v6" /></svg>
+                </button>
+              </div>
             </div>
-            <button v-if="lbScale !== 1" class="absolute top-4 left-1/2 -translate-x-1/2 text-xs text-white/70 bg-black/40 px-3 py-1 hover:text-white" @click.stop="lbReset" style="min-height:44px">Reset zoom</button>
           </div>
         </Transition>
 
@@ -243,6 +245,20 @@
                     class="absolute top-3 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 z-10"
                     @click.stop="inlineReset"
                    style="min-height:44px">Reset zoom</button>
+                  <details
+                    v-if="answerLocation"
+                    open
+                    class="quiz-location absolute bottom-2 right-2 border border-black bg-white text-black shadow-sm"
+                  >
+                    <summary class="cursor-pointer px-3 py-2 text-sm font-semibold">
+                      Location · {{ currentQuestion?.correctName }}
+                    </summary>
+                    <MetaLocationView
+                      class="px-2 pb-2"
+                      :location="answerLocation"
+                      :country-code="answerLocation.countryCode"
+                    />
+                  </details>
                 </div>
 
                 <div ref="quizControls" class="quiz-controls relative isolate flex flex-col shrink-0">
@@ -261,14 +277,14 @@
                     <button
                       v-for="choice in currentQuestion?.choices"
                       :key="choice.code"
-                      class="flex items-center gap-2 text-left transition-colors border-2"
+                      class="relative flex items-center justify-center gap-2 text-center transition-colors border-2"
                       :class="getChoiceClass(choice.code)"
                       :disabled="answered"
                       @click="selectAnswer(choice.code)"
                     >
                       <span class="text-xl shrink-0">{{ getFlag(choice.code) }}</span>
-                      <span class="flex-1">{{ choice.name }}</span>
-                      <span class="w-4 shrink-0 text-xl font-bold" aria-hidden="true">{{ !answered ? '' : choice.code === currentQuestion?.correctCode ? '✓' : choice.code === selectedAnswer ? '×' : '' }}</span>
+                      <span>{{ choice.name }}</span>
+                      <span class="absolute right-1 w-4 text-xl font-bold" aria-hidden="true">{{ !answered ? '' : choice.code === currentQuestion?.correctCode ? '✓' : choice.code === selectedAnswer ? '×' : '' }}</span>
                     </button>
                   </div>
 
@@ -375,6 +391,8 @@
 
 <script setup lang="ts">
 import { onBeforeRouteLeave } from 'vue-router'
+import MetaLocationView from '~/components/meta/MetaLocationView.vue'
+import { parseMetaLocation } from '~/lib/metaLocation'
 import { isQuizMeta } from '~/lib/quizEligibility'
 import { countries } from '~/data/countries'
 import { useAuthStore } from '~/stores/auth'
@@ -528,6 +546,12 @@ const availableTags = computed(() => {
 })
 
 const currentQuestion = computed<QuizQuestion | undefined>(() => questions.value[currentIndex.value])
+const answerLocation = computed(() => {
+  const question = currentQuestion.value
+  return answered.value && question
+    ? parseMetaLocation(question.meta.metadata?.location, question.correctCode)
+    : null
+})
 const { status: reportStatus, submit: submitReport } = useOutdatedReport(
   () => quizState.value === 'playing' && answered.value ? currentQuestion.value?.meta : undefined,
   () => authStore.user?.id,
@@ -695,6 +719,17 @@ async function restartSameConfig() {
 .quiz-play.expanded { z-index: 50; }
 .expanded .quiz-heading, .expanded .quiz-frame { visibility: hidden; }
 .expanded .quiz-column { pointer-events: none; }
+.quiz-location {
+  visibility: visible;
+  pointer-events: auto;
+  width: min(320px, 90%);
+  max-height: max(44px, calc(100% - 68px));
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.quiz-location summary { position: sticky; top: 0; background: white; z-index: 2; }
+.quiz-location :deep(h3) { display: none; }
+.quiz-location :deep(.location-map-controls) { display: grid; grid-template-columns: repeat(2, auto); }
 .quiz-controls {
   pointer-events: auto;
   transition: color 200ms ease;
@@ -733,7 +768,7 @@ async function restartSameConfig() {
 }
 .quiz-choices button {
   min-height: clamp(44px, 6.4vh, 68px);
-  padding: 5px clamp(8px, 1.6vw, 24px);
+  padding: 5px 24px;
   overflow-wrap: anywhere;
 }
 .quiz-setup section { border-top: 1px solid #ddd; padding-block: clamp(18px, 3vh, 32px); }
@@ -762,7 +797,7 @@ async function restartSameConfig() {
 @media (max-width: 760px) {
   .quiz-play { padding-top: 6px; --bottom-gap: 8px; --feedback-extra: 0px; }
   .quiz-heading { margin-bottom: 6px; }
-  .quiz-choices button { padding-inline: 5px; gap: 4px; }
+  .quiz-choices button { padding-inline: 20px; gap: 4px; }
   .quiz-choices button span:first-child { font-size: 16px; }
 }
 .quiz-next {
@@ -779,6 +814,16 @@ async function restartSameConfig() {
 .quiz-next:hover { background: #eee; }
 .quiz-next:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; }
 @media (max-width: 900px) {
+  .quiz-setup {
+    --start-gap: max(4vw, env(safe-area-inset-bottom), env(safe-area-inset-right));
+    padding-bottom: calc(5rem + var(--start-gap));
+  }
+  .quiz-setup footer > button {
+    position: fixed;
+    right: var(--start-gap);
+    bottom: var(--start-gap);
+    z-index: 20;
+  }
   .quiz-column { width: 92%; }
   .quiz-choices button { font-size: 14px; }
 }

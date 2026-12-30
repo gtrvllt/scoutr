@@ -26,6 +26,7 @@
               <input type="text" class="w-full border-t-2 border-black px-4 py-2 text-sm" placeholder="Or paste image URL" @paste.prevent="onPaste" @click.prevent="" />
             </div>
 
+            <MetaGalleryPicker v-model="extraPhotos" />
             <!-- Fields -->
             <div class="flex flex-col gap-4">
               <input v-model="form.name" type="text" class="w-full px-5 py-2 text-base border border-gray-200 focus:border-black focus:outline-none" placeholder="Meta name" />
@@ -60,6 +61,7 @@
               <textarea v-model="form.description" rows="4"
                 class="w-full px-5 py-4 text-base border border-gray-200 focus:border-black focus:outline-none"
                 placeholder="Description" />
+              <MetaLocationPicker :country-code="meta?.country_code" v-model="location" @update:pending="locationPending = $event" />
             </div>
 
             <p v-if="submitError" class="text-sm text-rose-600">{{ submitError }}</p>
@@ -70,7 +72,7 @@
                 @click="close">Cancel</button>
               <button type="submit"
                 class="px-6 py-2 bg-black text-white text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
-                :disabled="submitting || !form.name">
+                :disabled="submitting || !form.name || locationPending">
                 {{ submitting ? 'Saving…' : 'Save' }}
               </button>
             </div>
@@ -88,6 +90,9 @@ import { useSupabaseClient } from '~/lib/supabase.client'
 import { useAuthStore } from '~/stores/auth'
 import { updateMeta as apiUpdateMeta } from '~/lib/supabase.api'
 import type { Meta } from '@/types/meta'
+import { parseMetaLocation, type MetaLocation } from '~/lib/metaLocation'
+import MetaLocationPicker from './MetaLocationPicker.vue'
+import { extraPhotoUrls, uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 
 const props = defineProps<{ modelValue: boolean; meta: Meta | null }>()
 const emit = defineEmits<{
@@ -107,16 +112,22 @@ const activeSuggestionIndex = ref(-1)
 const availableTags = ref<string[]>([])
 const preview = ref<string | null>(null)
 const newFile = ref<File | null>(null)
+const extraPhotos = ref<ExtraPhoto[]>([])
+const location = ref<MetaLocation | null>(null)
+const locationPending = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
 const submitting = ref(false)
 const submitError = ref<string | null>(null)
 
-watch(() => props.meta, async (meta) => {
-  if (!meta) return
+watch(() => [props.meta, props.modelValue] as const, async ([meta, open]) => {
+  if (!meta || !open) return
   form.name = meta.name || meta.title || ''
   form.description = meta.description || ''
   preview.value = null
   newFile.value = null
+  extraPhotos.value = extraPhotoUrls(meta)
+  location.value = parseMetaLocation(meta.metadata?.location, meta.country_code)
+  locationPending.value = false
   submitError.value = null
 
   const rawTags = meta.tags
@@ -209,7 +220,7 @@ const uploadImage = async (file: File): Promise<string> => {
 }
 
 const onSubmit = async () => {
-  if (!props.meta || !form.name) return
+  if (!props.meta || !form.name || submitting.value || locationPending.value) return
   submitting.value = true
   submitError.value = null
   try {
@@ -219,11 +230,13 @@ const onSubmit = async () => {
       imageUrl = await uploadImage(file)
     }
 
+    const additional = await uploadExtraPhotos(extraPhotos.value, async file => uploadImage(props.meta?.scoutr ? await encodeScoutrPhoto(file) : file))
     const payload = {
       name: form.name,
       description: form.description,
       tags: selectedTags.value,
       image_url: imageUrl,
+      metadata: { ...props.meta.metadata, additional_image_urls: additional, location: location.value },
       updated_by: authStore.user?.id,
     }
     const { data, error } = await apiUpdateMeta(props.meta.id, payload)

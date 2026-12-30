@@ -46,7 +46,11 @@
 
         <button :aria-expanded="burgerMenuOpen" aria-controls="header-menu" @click="burgerMenuOpen = !burgerMenuOpen"
             class="z-[70] shrink-0 p-2 relative cursor-pointer focus:outline-none">
-            <img :src="burgerMenuOpen ? closeIcon : burgerIcon" alt="Menu" class="h-6 w-6" />
+            <img v-if="burgerMenuOpen" :src="closeIcon" alt="Menu" class="h-6 w-6" />
+            <template v-else>
+                <img :src="burgerIcon" alt="Menu" class="burger-default h-6 w-6" />
+                <img :src="burgerHoverIcon" alt="" class="burger-hover absolute h-6 w-6" />
+            </template>
         </button>
     </nav>
 </template>
@@ -55,6 +59,7 @@
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
 import burgerIcon from '@/assets/icons/burger.svg'
+import burgerHoverIcon from '@/assets/icons/burger2.svg'
 import closeIcon from '@/assets/icons/close.svg'
 
 const burgerMenuOpen = ref(false)
@@ -122,6 +127,9 @@ watch(burgerMenuOpen, async (open, _, onCleanup) => {
 .app-bar > button {
     background: transparent;
 }
+.burger-hover,
+.app-bar > button:is(:hover, :focus-visible) .burger-default { opacity: 0; }
+.app-bar > button:is(:hover, :focus-visible) .burger-hover { opacity: 1; }
 
 .app-bar :deep(:is(a, button):focus-visible) {
     outline: 2px solid currentColor;
@@ -149,7 +157,7 @@ watch(burgerMenuOpen, async (open, _, onCleanup) => {
     .app-bar > div:last-of-type { padding-left: 0; }
     .scoutr-logo { margin: 0; padding: 0; max-width: 100%; }
     .scoutr-logo img { width: 23vw; height: auto; }
-    .main-actions { position: static; flex-shrink: 0; }
+    .main-actions { position: static; flex-shrink: 0; height: 100%; }
     .main-actions a { padding-inline: 6px; }
     .app-bar :deep(.user-menu button) { padding-inline: 5px; font-size: 12px; }
     .app-bar { overflow: visible; }

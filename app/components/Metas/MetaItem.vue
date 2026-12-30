@@ -14,6 +14,7 @@
                         <MetaCountry :code="meta.country_code" />
                     </NuxtLink>
                     <h3 class="text-2xl leading-tight" :class="isMetaHovered ? 'font-bold' : 'font-normal'">{{ resolvedTitle }}</h3>
+                    <MetaAuthor :meta="meta" />
                 </div>
                 <div class="flex items-center justify-end gap-2">
                     <button v-if="meta.scoutr === true" type="button" aria-label="scoutr approved"
@@ -73,6 +74,7 @@
                                 </div>
                             </div>
 
+                            <MetaGalleryPicker v-model="editExtraPhotos" />
                             <div class="flex flex-col gap-3">
                                 <input v-model="editForm.name" type="text"
                                     class="w-full px-4 py-2 text-base border border-gray-200 focus:border-black focus:outline-none"
@@ -104,6 +106,7 @@
                                 <textarea v-model="editForm.description" rows="3"
                                     class="w-full px-4 py-3 text-base border border-gray-200 focus:border-black focus:outline-none"
                                     placeholder="Description" />
+                                <MetaLocationPicker :country-code="meta.country_code" v-model="editLocation" @update:pending="editLocationPending = $event" />
                             </div>
 
                             <p v-if="editError" class="text-sm text-rose-600">{{ editError }}</p>
@@ -114,7 +117,7 @@
                                     @click="cancelEdit">Cancel</button>
                                 <button type="button"
                                     class="px-5 py-2 bg-black text-white text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
-                                    :disabled="editSubmitting || !editForm.name"
+                                    :disabled="editSubmitting || !editForm.name || editLocationPending"
                                     @click="submitEdit">
                                     {{ editSubmitting ? 'Saving…' : 'Save' }}
                                 </button>
@@ -134,9 +137,10 @@
                                 @mouseleave="onLbMouseUp"
                             >
                                 <img
+                                    :key="currentPhoto"
                                     ref="focusImage"
                                     @load="measurePhoto"
-                                    :src="meta.image_url"
+                                    :src="currentPhoto"
                                     :alt="`${resolvedTitle} image`"
                                     :style="{ transform: `translate(${lbTranslateX}%, ${lbTranslateY}%) scale(${lbScale})`, transformOrigin: 'center center', transition: lbDragging ? 'none' : 'transform 0.15s ease' }"
                                     draggable="false"
@@ -147,9 +151,15 @@
                                     class="meta-focus-zoom-reset"
                                     @click.stop="lbReset"
                                 >Reset zoom</button>
+                                <div v-if="photoUrls.length > 1" class="gallery-controls" @click.stop @mousedown.stop @wheel.stop>
+                                    <button type="button" aria-label="Previous photo" @click.stop="selectPhoto(photoIndex - 1)">‹</button>
+                                    <span>{{ photoIndex + 1 }} / {{ photoUrls.length }}</span>
+                                    <button type="button" aria-label="Next photo" @click.stop="selectPhoto(photoIndex + 1)">›</button>
+                                </div>
                             </div>
                             <section class="detail-copy">
                                 <h2 class="meta-focus-title">{{ resolvedTitle }}</h2>
+                                <MetaAuthor :meta="meta" />
                                 <span v-if="meta.scoutr" class="flex items-center gap-2 text-xs font-semibold">
                                     <img src="/favicon.svg" alt="" class="size-4 brightness-0" />
                                     Scoutr Approved
@@ -165,6 +175,7 @@
                                         </li>
                                     </ul>
                                 </MetaDescription>
+                                <MetaLocationView :location="meta.metadata?.location" :country-code="meta.country_code" />
                             </section>
                         </template>
                     </div>
@@ -181,6 +192,10 @@ import type { Meta } from '@/types/meta'
 import { useAuthStore } from '~/stores/auth'
 import { deleteMeta as apiDeleteMeta, updateMeta as apiUpdateMeta } from '~/lib/supabase.api'
 import { encodeScoutrPhoto } from '~/lib/scoutrPhoto'
+import { parseMetaLocation, type MetaLocation } from '~/lib/metaLocation'
+import MetaLocationPicker from '~/components/meta/MetaLocationPicker.vue'
+import MetaLocationView from '~/components/meta/MetaLocationView.vue'
+import { allPhotoUrls, extraPhotoUrls, uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import expandIcon from '@/assets/icons/expand.svg'
 import hoverExpandIcon from '@/assets/icons/expanding.svg'
@@ -229,6 +244,9 @@ const editSuggestions = ref<string[]>([])
 const editAvailableTags = ref<string[]>([])
 const editPreview = ref<string | null>(null)
 const editNewFile = ref<File | null>(null)
+const editExtraPhotos = ref<ExtraPhoto[]>([])
+const editLocation = ref<MetaLocation | null>(null)
+const editLocationPending = ref(false)
 const editFileInput = ref<HTMLInputElement | null>(null)
 const editSubmitting = ref(false)
 const editError = ref<string | null>(null)
@@ -238,6 +256,9 @@ const openEdit = async () => {
     editForm.description = props.meta.description || ''
     editPreview.value = null
     editNewFile.value = null
+    editExtraPhotos.value = extraPhotoUrls(props.meta)
+    editLocation.value = parseMetaLocation(props.meta.metadata?.location, props.meta.country_code)
+    editLocationPending.value = false
     editError.value = null
     const raw = props.meta.tags
     if (!raw) editSelectedTags.value = []
@@ -291,7 +312,7 @@ const resetEditImage = () => {
 }
 
 const submitEdit = async () => {
-    if (!canManage.value || !editForm.name || editSubmitting.value) return
+    if (!canManage.value || !editForm.name || editSubmitting.value || editLocationPending.value) return
     editSubmitting.value = true
     editError.value = null
     try {
@@ -304,11 +325,19 @@ const submitEdit = async () => {
             if (upErr) throw upErr
             imageUrl = supabase.storage.from('images').getPublicUrl(name).data.publicUrl
         }
+        const additional = await uploadExtraPhotos(editExtraPhotos.value, async (source) => {
+            const file = props.meta.scoutr ? await encodeScoutrPhoto(source) : source
+            const path = `public/${crypto.randomUUID()}.${file.name.split('.').pop() || 'jpg'}`
+            const { error } = await supabase.storage.from('images').upload(path, file)
+            if (error) throw error
+            return supabase.storage.from('images').getPublicUrl(path).data.publicUrl
+        })
         const { data, error } = await apiUpdateMeta(props.meta.id, {
             name: editForm.name,
             description: editForm.description,
             tags: editSelectedTags.value,
             image_url: imageUrl,
+            metadata: { ...props.meta.metadata, additional_image_urls: additional, location: editLocation.value },
             updated_by: authStore.user?.id,
         })
         if (error) throw error
@@ -334,8 +363,18 @@ type Action = {
     requiresManagement?: boolean
 }
 
+const photoUrls = computed(() => allPhotoUrls(props.meta))
+const photoIndex = ref(0)
+const currentPhoto = computed(() => photoUrls.value[photoIndex.value] || props.meta.image_url)
+function selectPhoto(index: number) {
+    if (!photoUrls.value.length) return
+    lbReset()
+    photoIndex.value = (index + photoUrls.value.length) % photoUrls.value.length
+}
+watch(photoUrls, () => { if (photoIndex.value >= photoUrls.value.length) selectPhoto(0) })
 const isFocused = ref(false)
 const openFocus = () => {
+    photoIndex.value = 0
     isFocused.value = true
 }
 
@@ -426,6 +465,10 @@ const handleKeyDown = (event: KeyboardEvent) => {
             ;(event.shiftKey ? last : first)?.focus()
         }
     }
+    if (!isEditing.value && photoUrls.value.length > 1 && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+        event.preventDefault()
+        selectPhoto(photoIndex.value + (event.key === 'ArrowLeft' ? -1 : 1))
+    }
     if (event.key === 'Escape') {
         closeFocus()
     }
@@ -514,6 +557,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('keydown', handleKeyDown)
     if (isFocused.value) document.body.style.overflow = ''
+    if (editPreview.value) URL.revokeObjectURL(editPreview.value)
 })
 
 watch(isFocused, (focused) => {
@@ -636,6 +680,11 @@ const countryLink = computed(() => {
     border-width: 1px;
     color: #171717;
 }
+
+.meta-focus-card:not(.detail-card) .meta-focus-body { overflow: auto; }
+
+.gallery-controls { position: absolute; bottom: 10px; right: 10px; display: flex; align-items: center; gap: 8px; background: white; border: 1px solid black; padding: 0 4px; cursor: default; font-size: 13px; }
+.gallery-controls button { font-size: 24px; cursor: pointer; }
 
 .detail-card .meta-focus-body {
     display: grid;

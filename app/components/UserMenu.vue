@@ -4,7 +4,7 @@
             :content="{ align: 'end', side: 'bottom', sideOffset: 0 }"
             :ui="{ content: 'bg-white p-[12px] border-2 border-black' }">
             <UButton color="neutral" variant="ghost" class="h-full cursor-pointer px-3"
-                aria-label="Open account menu">
+                :aria-label="authStore.username ? `Open account menu for @${authStore.username}` : 'Open account menu'">
                 <template #leading>
                     <UIcon name="i-lucide-user" class="h-6 w-6" />
                 </template>
@@ -22,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed } from 'vue'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import { useAuthStore } from '~/stores/auth'
 
@@ -32,13 +32,20 @@ const openLogin = () => {
     authStore.isLoginOpen = true
 }
 
-const loggedItems = ref<DropdownMenuItem[]>([
-    {
-        label: 'Logout',
-        icon: 'i-lucide-log-out',
-        onSelect: () => { authStore.logout() }
+const loggedItems = computed<DropdownMenuItem[]>(() => {
+    const items: DropdownMenuItem[] = []
+    if (authStore.username) {
+        items.push({ label: `@${authStore.username}`, type: 'label' })
+        items.push({ label: 'Edit username', icon: 'i-lucide-pencil', onSelect: () => { authStore.startEditingUsername() } })
+    } else if (authStore.profileStatus === 'loading') {
+        items.push({ label: 'Loading account…', type: 'label' })
+    } else if (authStore.profileStatus === 'error') {
+        items.push({ label: 'Account setup unavailable', type: 'label' })
+        items.push({ label: 'Retry account setup', icon: 'i-lucide-refresh-cw', onSelect: () => { void authStore.retryProfile() } })
     }
-])
+    items.push({ label: 'Logout', icon: 'i-lucide-log-out', onSelect: () => { void authStore.logout() } })
+    return items
+})
 </script>
 
 <style scoped>

@@ -1,7 +1,7 @@
 <template>
   <section class="space-y-8">
     <EditMeta v-model="editOpen" :meta="editingMeta" @meta-updated="handleMetaUpdated" />
-    <div v-if="groupedMetas.length > 1" class="tag-index-anchor hidden lg:block">
+    <div v-if="groupedMetas.length > 1" class="tag-index-anchor hidden lg:block" :inert="creating">
       <nav aria-label="Jump to tag" class="tag-index" :class="{ 'tag-index-all': !countryCode }">
         <a v-for="(group, i) in groupedMetas" :key="group.tag" :href="`#${groupId(i)}`"
           @click="jumpTarget = i" :aria-current="activeGroup === i ? 'location' : undefined" :aria-label="group.tag">
@@ -10,7 +10,7 @@
       </nav>
     </div>
     <div class="tags-container">
-      <AddMeta v-if="country.code" :country="country.code && country.name ? { code: country.code, name: country.name } : null" @meta-added="handleMetaAdded" />
+      <AddMeta v-if="country.code" ref="countryForm" :country="country.code && country.name ? { code: country.code, name: country.name } : null" @meta-added="handleMetaAdded" />
 
       <div v-if="!countryCode" class="grid items-center gap-3 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)_12rem]">
         <input v-model="metaSearch" type="search" aria-label="Search metas" placeholder="Search titles and descriptions"
@@ -28,7 +28,7 @@
           </svg>
         </div>
       </div>
-      <div v-else-if="metas.length" class="mt-6 space-y-4">
+      <div v-else-if="metas.length" class="mt-6 space-y-4" :inert="creating">
         <NuxtLink v-if="metas.some(isQuizMeta)" :to="{ path: '/quizz', query: { country: countryCode } }"
           class="inline-flex items-center min-h-11 font-semibold underline">Practice {{ country.name }} →</NuxtLink>
         <div class="flex justify-between gap-3">
@@ -48,7 +48,7 @@
         </div>
         <div class="grid grid-cols-3 sm:grid-cols-6 gap-3 sm:gap-5">
           <button v-for="tag in visibleTags" :key="tag" type="button" :aria-pressed="isTagSelected(tag)"
-            class="border border-black min-h-11 px-1 text-sm wrap-anywhere cursor-pointer hover:underline aria-pressed:bg-black aria-pressed:text-white inline-flex items-center justify-center gap-1"
+            class="country-tag border border-black min-h-11 px-1 text-sm wrap-anywhere cursor-pointer aria-pressed:bg-black aria-pressed:text-white inline-flex items-center justify-center gap-1"
             @click="toggleFilter(tag)">
             <img v-if="tag === APPROVED_TAG" src="/favicon.svg" alt="" class="size-4 shrink-0 brightness-0" :class="{ invert: approvedOnly }" />
             <span>{{ tagLabel(tag) }}</span>
@@ -78,7 +78,7 @@
       </div>
     </div>
 
-    <div class="">
+    <div :inert="creating">
       <div v-if="loading" class="text-sm text-neutral-500">Loading metas…</div>
       <p v-else-if="error" class="text-sm text-black">{{ error }}</p>
       <p v-else-if="!filteredMetas.length" class="text-sm text-neutral-500">
@@ -180,6 +180,8 @@ const visibleTags = computed(() => allTagsOpen.value ? tagOptions.value : tagOpt
 const editOpen = ref(false)
 const editingMeta = ref<Meta | null>(null)
 
+const countryForm = ref<InstanceType<typeof AddMeta> | null>(null)
+const creating = computed(() => countryForm.value?.isCreating ?? false)
 const countryCode = computed(() => props.country.code?.toUpperCase?.() || null)
 
 const refresh = async () => {
@@ -201,7 +203,7 @@ const refresh = async () => {
   }
 }
 
-defineExpose({ refresh })
+defineExpose({ refresh, creating })
 
 watch(countryCode, async () => {
   selectedTags.value = []
@@ -397,6 +399,11 @@ const handleMetaAdded = (meta: Meta) => {
 
 </script>
 <style scoped>
+section > div[inert],
+.tags-container > [inert] {
+  filter: blur(4px);
+  user-select: none;
+}
 .tag-index-anchor {
   position: sticky;
   top: calc(70px + 50px);

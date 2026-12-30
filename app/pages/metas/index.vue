@@ -3,11 +3,11 @@
 
     <!-- Titre + bouton toggle -->
     <div class="flex items-center justify-between flex-wrap gap-3 mb-6">
-      <h1 class="text-3xl font-bold" aria-live="polite">
+      <h1 :class="{ 'creation-background': showForm }" class="text-3xl font-bold" aria-live="polite">
         {{ resultCount }} {{ resultCount === 1 ? 'meta' : 'metas' }}
       </h1>
       <div class="flex items-center justify-between gap-3 max-sm:w-full">
-        <label v-if="auth.isLogged" class="flex min-h-11 items-center gap-2 text-sm font-medium cursor-pointer select-none">
+        <label v-if="auth.isLogged" :inert="showForm" :class="{ 'creation-background': showForm }" class="flex min-h-11 items-center gap-2 text-sm font-medium cursor-pointer select-none">
           <input type="checkbox" v-model="onlyMyMetas" class="size-5 cursor-pointer accent-black" />
           <span>My metas only</span>
         </label>
@@ -63,7 +63,7 @@
         </div>
 
         <div class="border-t border-neutral-200 mb-6" />
-        <div class="relative">
+        <div class="relative mb-6">
           <AddMeta :inert="!selectedCountry" :country="selectedCountry" :open="true" :hide-close="true" :no-padding="true" @meta-added="onMetaAdded" />
           <Transition name="fade-overlay">
             <div v-if="!selectedCountry" class="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -75,7 +75,7 @@
       </div>
     </Transition>
 
-    <MetaList ref="list" @result-count="resultCount = $event" :country="{ code: null }" :only-my-metas="onlyMyMetas"
+    <MetaList ref="list" :inert="showForm" :class="{ 'creation-background': showForm }" @result-count="resultCount = $event" :country="{ code: null }" :only-my-metas="onlyMyMetas"
       @show-all-owners="onlyMyMetas = false" />
 
   </div>
@@ -193,6 +193,11 @@ const onLeave = (el: Element) => {
   .all-metas-page :deep(.meta-content) { padding: 14px 0; overflow-wrap: anywhere; }
   .all-metas-page :deep(.tag-button) { width: auto; max-width: 100%; padding-inline: 12px; }
   .all-metas-page :deep(.meta-map) { display: none; }
+}
+
+.creation-background {
+  filter: blur(4px);
+  user-select: none;
 }
 
 .new-meta-btn {
