@@ -13,7 +13,10 @@
     </div>
     <a v-if="(entry?.credit || entry?.unsplashId) && !props.country.heroImage && failedHero !== heroImage"
       :href="`/terms-of-use#country-${country.code}`" target="_blank" rel="noopener"
-      class="absolute bottom-0 right-0 bg-black/60 px-3 py-1 text-xs underline underline-offset-2">Credits ↗</a>
+      :aria-label="`Photo credits for ${country.name} (opens in a new tab)`" title="Photo credits"
+      class="absolute bottom-0 right-0 grid size-11 place-items-center focus-visible:outline-2 focus-visible:-outline-offset-2">
+      <UIcon name="i-lucide-info" aria-hidden="true" class="size-4 drop-shadow-[0_1px_2px_black]" />
+    </a>
   </header>
 </template>
 

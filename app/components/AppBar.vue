@@ -11,9 +11,9 @@
                 <NuxtLink to="/about-us"
                     class="text-base whitespace-nowrap h-full items-center flex hover:bg-black hover:text-white px-4">
                     About us</NuxtLink>
-                <NuxtLink to="/donate"
+                <!-- <NuxtLink to="/donate"
                     class="text-base whitespace-nowrap h-full items-center flex hover:bg-black hover:text-white px-4">
-                    Donate</NuxtLink>
+                    Donate</NuxtLink> -->
                 <NuxtLink to="/terms-of-use"
                     class="text-base whitespace-nowrap h-full items-center flex hover:bg-black hover:text-white px-4">
                     Terms of use</NuxtLink>

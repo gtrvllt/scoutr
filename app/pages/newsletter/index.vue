@@ -34,6 +34,19 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.1.2',
+    groups: [
+      {
+        title: 'Navigation',
+        details: [
+          'Open photo credits from the info icon in each country header.',
+          'The Donate link is temporarily hidden from the menu.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.1.1',
     groups: [
       {
