@@ -14,7 +14,7 @@
         <button v-else type="button" class="min-h-11 text-left text-sm cursor-pointer hover:underline" @click="auth.isLoginOpen = true">
           My metas only <small class="block">Sign in to filter</small>
         </button>
-        <button class="new-meta-btn" :aria-expanded="showForm" @click="toggleForm">
+        <button ref="newMetaButton" class="new-meta-btn" :aria-expanded="showForm" @click="toggleForm">
         <span v-if="!showForm">New Meta <span class="text-xl leading-none">+</span></span>
         <span v-else class="flex items-center gap-2">Close <UIcon name="i-lucide-chevron-up" class="size-4" /></span>
       </button>
@@ -27,7 +27,7 @@
       @after-enter="onAfterEnter"
       @leave="onLeave"
     >
-      <div v-if="showForm" class="add-meta-wrapper">
+      <div v-if="showForm" ref="creationWrapper" class="add-meta-wrapper">
 
         <!-- Sélecteur de pays -->
         <div class="relative mb-6 max-w-sm">
@@ -64,7 +64,7 @@
 
         <div class="border-t border-neutral-200 mb-6" />
         <div class="relative mb-6">
-          <AddMeta :inert="!selectedCountry" :country="selectedCountry" :open="true" :hide-close="true" :no-padding="true" @meta-added="onMetaAdded" />
+          <AddMeta ref="creationForm" :inert="!selectedCountry" :country="selectedCountry" :open="true" :hide-close="true" :no-padding="true" @meta-added="onMetaAdded" />
           <Transition name="fade-overlay">
             <div v-if="!selectedCountry" class="absolute inset-0 flex items-center justify-center pointer-events-none">
               <div class="absolute inset-0 backdrop-blur-sm bg-white/40" />
@@ -94,7 +94,7 @@ const resultCount = ref(0)
 const list = ref<InstanceType<typeof MetaList> | null>(null)
 function toggleForm() {
   if (!auth.isLogged) auth.isLoginOpen = true
-  else showForm.value = !showForm.value
+  else if (!creationForm.value?.submitting) showForm.value = !showForm.value
 }
 watch(() => auth.isLogged, logged => {
   if (!logged) {
@@ -105,6 +105,14 @@ watch(() => auth.isLogged, logged => {
 const supabase = useSupabaseClient()
 
 const showForm = ref(false)
+const creationWrapper = ref<HTMLElement | null>(null)
+const newMetaButton = ref<HTMLButtonElement | null>(null)
+const creationForm = ref<InstanceType<typeof AddMeta> | null>(null)
+useMetaCreationDismissal(
+  () => showForm.value && !creationForm.value?.submitting,
+  () => [creationWrapper.value, newMetaButton.value],
+  () => { showForm.value = false; selectorOpen.value = false },
+)
 const route = useRoute()
 const router = useRouter()
 const onlyMyMetas = computed({

@@ -4,7 +4,7 @@
     <p class="mb-8">New features and fixes in Scoutr.</p>
     <div class="border-l border-black pl-5 flex flex-col gap-7 bg-white">
       <section v-for="release in releases" :key="release.date">
-        <h2 class="text-2xl font-bold mb-3">{{ release.date }}</h2>
+        <h2 class="text-2xl font-bold mb-3"><template v-if="release.version">v{{ release.version }} · </template>{{ release.date }}</h2>
         <div class="space-y-3">
           <div v-for="group in release.groups" :key="group.title">
             <h3 class="font-semibold text-gray-900">{{ group.title }}</h3>
@@ -26,6 +26,7 @@
 // concrete and nontechnical; avoid separate bullets for individual controls.
 type Release = {
   date: string
+  version?: string
   groups: { title: string; details: string[] }[]
   note?: string
 }
@@ -33,6 +34,7 @@ type Release = {
 const releases: Release[] = [
   {
     date: '30 December 2026',
+    version: '1.0.0',
     groups: [
       {
         title: 'Added meta geolocation',
@@ -53,6 +55,21 @@ const releases: Release[] = [
       {
         title: 'Added photo galleries',
         details: ['Add up to 10 photos to a meta.'],
+      },
+      {
+        title: 'Simplified meta creation',
+        details: [
+          'Choose one required tag per meta.',
+          'Find extra photos and location under Premium.',
+          'Close the creation form by clicking outside or pressing Escape.',
+        ],
+      },
+      {
+        title: 'Feedback and reporting',
+        details: [
+          'Share your feedback on the site and suggest improvements.',
+          'Report a meta directly or from Scout, with a reason.',
+        ],
       },
     ],
   },

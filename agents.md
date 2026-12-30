@@ -114,3 +114,8 @@ Règles complémentaires :
 ---
 
 *Document généré automatiquement le 24/12/2025.*
+
+
+## Versionnement et publications
+
+Scoutr commence à `1.0.0` et suit SemVer : correctif `1.0.1`, fonctionnalité compatible `1.1.0`, rupture `2.0.0`. À chaque publication, synchroniser `package.json`, `package-lock.json` et l'entrée du Newsletter, vérifier le build, créer un tag Git annoté `vX.Y.Z` sur le commit publié et vérifier le déploiement. Ne jamais déplacer un tag déjà publié. Voir [Release versioning](README.md#release-versioning).

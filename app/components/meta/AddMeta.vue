@@ -1,5 +1,5 @@
 <template>
-  <div class="add-meta-container space-y-4" :inert="!countryCode || submitting" :aria-busy="submitting">
+  <div ref="creationContainer" class="add-meta-container space-y-4" :inert="!countryCode || submitting" :aria-busy="submitting">
     <transition name="fade">
       <div class="add-meta-block" :class="hideClose ? '' : 'border-2 border-black'">
         <form id="add-meta-form" :class="{ 'add-meta-open': isCreating }" @submit.prevent="onSubmit">
@@ -128,7 +128,7 @@ import MetaPremiumOptions from './MetaPremiumOptions.vue'
 import { uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 import closeIcon from '@/assets/icons/close.svg'
 const onClose = () => {
-  isCreating.value = false
+  if (!submitting.value) isCreating.value = false
 }
 
 import type { Meta } from '@/types/meta'
@@ -141,8 +141,15 @@ const authStore = useAuthStore()
 const toast = useToast()
 
 const isCreating = ref(props.open || !props.country)
-defineExpose({ isCreating })
 const submitting = ref(false)
+defineExpose({ isCreating, submitting })
+const creationContainer = ref<HTMLElement | null>(null)
+// The All metas page handles dismissal of its entire form, including its country picker.
+useMetaCreationDismissal(
+  () => !props.hideClose && isCreating.value && !submitting.value,
+  () => [creationContainer.value],
+  onClose,
+)
 const submitError = ref<string | null>(null)
 const showErrors = ref(false)
 const preview = ref<string | null>(null)
