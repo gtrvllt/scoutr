@@ -1,5 +1,5 @@
 <template>
-  <div class="scoutr-app main-content h-full">
+  <div class="scoutr-app main-content h-full" :class="{ 'page-bottom-space': route.path !== '/' }">
     <AppBar />
     <CountryList />
     <div class="content-wrapper">
@@ -11,6 +11,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth';
 const authStore = useAuthStore();
+const route = useRoute();
 </script>
 <style scoped>
 .main-content {

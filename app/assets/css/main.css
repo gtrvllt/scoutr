@@ -23,3 +23,16 @@ body {
   margin: 0;
   font-family: var(--font-sans);
 }
+
+/* Shared breathing room under every page except the full-height home globe. */
+.page-bottom-space {
+  --page-bottom-gap: max(32px, env(safe-area-inset-bottom));
+  height: auto;
+  min-height: 100%;
+  padding-bottom: var(--page-bottom-gap);
+}
+
+/* Fullscreen Scout keeps its edge-to-edge photo and controls. */
+.page-bottom-space:has(.quiz-play.expanded) {
+  --page-bottom-gap: 0px;
+}

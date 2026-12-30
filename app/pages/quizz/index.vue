@@ -318,7 +318,7 @@
       </div>
 
       <!-- ═══════════════════ RESULTS ═══════════════════ -->
-      <div v-else-if="quizState === 'results'" key="results" class="quiz-results flex flex-col bg-white" style="height: calc(100dvh - 70px);">
+      <div v-else-if="quizState === 'results'" key="results" class="quiz-results flex flex-col bg-white" style="height: calc(100dvh - 70px - var(--page-bottom-gap, 0px));">
         <!-- Score header -->
         <div class="text-center py-6 px-4 shrink-0 bg-white border-b border-gray-100">
           <div class="inline-flex items-baseline gap-1 mb-2">
@@ -702,7 +702,7 @@ async function restartSameConfig() {
 
 <style scoped>
 .quiz-play {
-  height: calc(100dvh - 70px);
+  height: calc(100dvh - 70px - var(--page-bottom-gap, 0px));
   --bottom-gap: 12px;
   --feedback-extra: calc(clamp(12px, 4vh, 60px) - var(--bottom-gap));
   padding: clamp(12px, 5vh, 68px) 0 var(--bottom-gap);
