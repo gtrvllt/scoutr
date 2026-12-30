@@ -321,12 +321,10 @@
       <div v-else-if="quizState === 'results'" key="results" class="quiz-results flex flex-col bg-white" style="height: calc(100dvh - 70px - var(--page-bottom-gap, 0px));">
         <!-- Score header -->
         <div class="text-center py-6 px-4 shrink-0 bg-white border-b border-gray-100">
-          <div class="inline-flex items-baseline gap-1 mb-2">
+          <div class="inline-flex items-baseline gap-1">
             <span class="text-7xl font-black tabular-nums">{{ score }}</span>
             <span class="text-3xl text-neutral-600 font-bold">/{{ totalQuestions }}</span>
           </div>
-          <p class="text-2xl mb-1">{{ resultEmoji }}</p>
-          <p class="text-gray-500 text-sm">{{ resultMessage }}</p>
         </div>
 
         <!-- Scrollable list -->
@@ -394,6 +392,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import MetaLocationView from '~/components/meta/MetaLocationView.vue'
 import { parseMetaLocation } from '~/lib/metaLocation'
 import { isQuizMeta } from '~/lib/quizEligibility'
+import { pickQuizDistractors } from '~/lib/quizDistractors'
 import { countries } from '~/data/countries'
 import { useAuthStore } from '~/stores/auth'
 import type { Meta } from '~/types/meta'
@@ -577,24 +576,6 @@ const eligibleMetas = computed(() => metaStore.list.filter(meta =>
 const roundSize = computed(() => Math.min(effectiveCount.value, eligibleMetas.value.length))
 const canStart = computed(() => !loading.value && !metaStore.loading && !metaStore.error && roundSize.value > 0)
 
-const resultEmoji = computed(() => {
-  const pct = totalQuestions.value > 0 ? (score.value / totalQuestions.value) * 100 : 0
-  if (pct === 100) return '🏆'
-  if (pct >= 80) return '🌟'
-  if (pct >= 60) return '👍'
-  if (pct >= 40) return '📚'
-  return '🌍'
-})
-
-const resultMessage = computed(() => {
-  const pct = totalQuestions.value > 0 ? (score.value / totalQuestions.value) * 100 : 0
-  if (pct === 100) return 'Perfect! You are a true globe-trotter!'
-  if (pct >= 80) return 'Excellent score!'
-  if (pct >= 60) return 'Not bad at all!'
-  if (pct >= 40) return 'Keep exploring the world!'
-  return 'Time to travel more!'
-})
-
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function getFlag(code: string): string {
@@ -615,10 +596,6 @@ function shuffle<T>(arr: T[]): T[] {
     a[j] = tmp
   }
   return a
-}
-
-function pick3Distractors(correctCode: string, pool: string[]): string[] {
-  return shuffle(pool.filter(c => c !== correctCode)).slice(0, 3)
 }
 
 function getChoiceClass(code: string): string {
@@ -646,13 +623,13 @@ function retryMistakes() {
 }
 
 function beginRound(sampled: Meta[]) {
-    const distractorPool = scopeCodes.value.size >= 4 ? [...scopeCodes.value] : countries.map(c => c.code)
+    const distractorPool = countries.map(c => c.code)
     questions.value = sampled.map(meta => {
       const correctCode = meta.country_code!
       const correctName = getCountryName(correctCode)
       const choices: Choice[] = shuffle([
         { code: correctCode, name: correctName },
-        ...pick3Distractors(correctCode, distractorPool).map(code => ({
+        ...pickQuizDistractors(correctCode, distractorPool).map(code => ({
           code,
           name: getCountryName(code),
         })),

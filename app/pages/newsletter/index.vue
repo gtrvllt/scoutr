@@ -34,6 +34,19 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.1.3',
+    groups: [
+      {
+        title: 'Improved Scout quizzes',
+        details: [
+          'Answer choices now include neighboring and geographically close countries.',
+          'A simpler results screen focuses on your score and answers.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.1.2',
     groups: [
       {
