@@ -33,6 +33,23 @@ type Release = {
 
 const releases: Release[] = [
   {
+    date: '31 December 2026',
+    version: '1.1.0',
+    groups: [
+      {
+        title: 'Added GitHub sign-in',
+        details: [
+          'Sign in with Google or GitHub.',
+          'Keep your username and contributions when both providers use the same verified email address.',
+        ],
+      },
+      {
+        title: 'Security improvements',
+        details: ['Improved protection for uploaded photos and updated application dependencies.'],
+      },
+    ],
+  },
+  {
     date: '30 December 2026',
     version: '1.0.1',
     groups: [

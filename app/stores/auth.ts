@@ -40,7 +40,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  // Public handles only; no Google names, emails or private auth metadata.
+  // Public handles only; no provider names, emails or private auth metadata.
   const publicAuthors = ref<Record<string, string | null>>({})
   const authorRequests = new Map<string, Promise<void>>()
   let profileVersion = 0
@@ -179,15 +179,18 @@ export const useAuthStore = defineStore('auth', () => {
     try { await request } finally { authorRequests.delete(uid) }
   }
 
-  async function loginWithGoogle() {
+  async function loginWithProvider(provider: 'google' | 'github') {
+    if (loading.value) return
     loading.value = true
     error.value = null
     try {
       const { error: err } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       })
       if (err) error.value = err.message
+    } catch {
+      error.value = 'Could not sign in. Please try again.'
     } finally {
       loading.value = false
     }
@@ -209,7 +212,7 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   return {
-    user, loading, error, loginWithGoogle, logout, fetchUser, isLoginOpen, isLogged, setSessionUser,
+    user, loading, error, loginWithProvider, logout, fetchUser, isLoginOpen, isLogged, setSessionUser,
     username, profileStatus, profileError, savingUsername, hasUsername, needsUsername, editingUsername, bio, mobileAdvancedTools, savePreference,
     startEditingUsername, stopEditingUsername, saveUsername, retryProfile, publicAuthors, loadPublicAuthor,
   }

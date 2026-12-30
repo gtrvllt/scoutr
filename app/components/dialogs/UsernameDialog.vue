@@ -1,6 +1,6 @@
 <template>
     <UModal :open="authStore.needsUsername" :dismissible="false" :close="false"
-        title="Choose your username" description="This name will appear publicly on the community metas you create. Your Google name and email stay private."
+        title="Choose your username" description="This name will appear publicly on the community metas you create. Your sign-in name and email stay private."
         :ui="{ title: 'text-2xl font-bold', description: 'text-sm leading-relaxed text-neutral-700' }">
         <template #body>
             <form class="space-y-5" @submit.prevent="save">
