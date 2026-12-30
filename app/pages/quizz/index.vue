@@ -264,7 +264,7 @@
                 <div ref="quizControls" class="quiz-controls relative isolate flex flex-col shrink-0">
                   <div class="quiz-caption flex items-center justify-between gap-2 text-sm">
                     <div v-if="answered" class="flex min-w-0 items-center gap-3">
-                      <strong class="truncate">{{ currentQuestion?.meta.name || currentQuestion?.meta.title }}</strong>
+                      <strong class="quiz-meta-title truncate">{{ currentQuestion?.meta.name || currentQuestion?.meta.title }}</strong>
                       <span v-if="currentQuestion?.meta.scoutr === true" class="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
                         <img src="/favicon.svg" alt="" class="size-4 brightness-0" :class="{ invert: fullscreenOpen }" />
                         Scoutr Approved
@@ -303,7 +303,7 @@
                         <div class="mt-auto flex shrink-0 flex-wrap items-center gap-x-5 gap-y-2">
                           <NuxtLink :to="learnLink(currentQuestion)" target="_blank" rel="noopener" class="underline">Learn this meta ↗</NuxtLink>
                           <StarRating :key="currentQuestion.meta.id" :meta-id="currentQuestion.meta.id" :is-logged-in="authStore.isLogged" />
-                          <OutdatedReport :status="reportStatus" @report="submitReport" />
+                          <MetaReport :key="currentQuestion.meta.id" :meta="currentQuestion.meta" @sign-in="fullscreenOpen && closeFullscreen()" />
                         </div>
                       </div>
                     </div>
@@ -552,10 +552,6 @@ const answerLocation = computed(() => {
     ? parseMetaLocation(question.meta.metadata?.location, question.correctCode)
     : null
 })
-const { status: reportStatus, submit: submitReport } = useOutdatedReport(
-  () => quizState.value === 'playing' && answered.value ? currentQuestion.value?.meta : undefined,
-  () => authStore.user?.id,
-)
 const reportWarning = computed(() => {
   const count = currentQuestion.value?.meta.outdated_reports ?? 0
   return count > 0 ? `Reported as outdated ${count} ${count === 1 ? 'time' : 'times'}` : ''
@@ -789,7 +785,8 @@ async function restartSameConfig() {
   outline: 2px solid currentColor;
   outline-offset: -4px;
 }
-.quiz-caption { height: 26px; }
+.quiz-caption { min-height: 32px; }
+.quiz-meta-title { font-size: clamp(16px, 1.35vw, 22px); line-height: 1.25; }
 .feedback-slot { height: calc(clamp(120px, 18dvh, 156px) + var(--feedback-extra)); padding-top: 8px; }
 .quiz-feedback { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
 .quiz-choices button { font-weight: 500; }

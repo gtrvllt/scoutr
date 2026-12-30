@@ -42,7 +42,7 @@
                             </label>
                             <div class="mt-1 flex items-center justify-between text-xs text-neutral-600">
                                 <span>{{ bio.length }}/160</span>
-                                <button v-if="bio !== authStore.bio" :disabled="busy" class="bg-black px-4 py-2 text-sm text-white">Save bio</button>
+                                <button v-if="bio !== authStore.bio" :disabled="busy" class="cursor-pointer disabled:cursor-not-allowed bg-black px-4 py-2 text-sm text-white">Save bio</button>
                             </div>
                         </form>
                         <NuxtLink to="/metas?mine=1" class="flex min-h-11 items-center justify-between border-y border-neutral-200 py-3 font-semibold" @click="open = false">
@@ -58,11 +58,10 @@
                                 </span>
                             </label>
                         </div>
-                        <p v-if="message" role="status" class="text-sm">{{ message }}</p>
                     </template>
                     <button v-else-if="authStore.profileStatus === 'error'" @click="authStore.retryProfile()">Retry account setup</button>
                     <p v-else>Loading account…</p>
-                    <button class="flex min-h-11 items-center gap-2 text-sm" @click="authStore.logout()">
+                    <button class="flex min-h-11 items-center gap-2 text-sm cursor-pointer" @click="authStore.logout()">
                         <UIcon name="i-lucide-log-out" class="size-5" /> Logout
                     </button>
                 </div>
@@ -95,12 +94,11 @@ const open = ref(false)
 const candidate = ref('')
 const bio = ref('')
 const busy = ref(false)
-const message = ref('')
+const toast = useToast()
 const nameField = useTemplateRef<HTMLInputElement>('nameField')
 const editButton = useTemplateRef<HTMLButtonElement>('editButton')
 
 watch(open, visible => {
-    message.value = ''
     if (visible) bio.value = authStore.bio
     else if (authStore.editingUsername) authStore.stopEditingUsername()
 })
@@ -121,19 +119,22 @@ async function saveName() {
     const saved = await authStore.saveUsername(candidate.value)
     if (saved || !open.value) await cancelName()
 }
-async function persist(data: Parameters<typeof authStore.savePreference>[0]) {
+async function persist(data: Parameters<typeof authStore.savePreference>[0], successTitle: string) {
     busy.value = true
-    message.value = 'Saving…'
-    const saved = await authStore.savePreference(data)
-    message.value = saved ? 'Saved' : 'Could not save changes. Please try again.'
-    busy.value = false
+    try {
+        const saved = await authStore.savePreference(data)
+        if (saved) toast.add({ title: successTitle, color: 'neutral' })
+        else toast.add({ title: 'Could not save changes', description: 'Please try again.', color: 'neutral' })
+    } finally {
+        busy.value = false
+    }
 }
 function saveBio() {
-    return persist({ scoutr_bio: bio.value })
+    return persist({ scoutr_bio: bio.value }, 'Bio updated')
 }
 async function toggleTools(event: Event) {
     const checkbox = event.target as HTMLInputElement
-    await persist({ scoutr_mobile_advanced_tools: checkbox.checked })
+    await persist({ scoutr_mobile_advanced_tools: checkbox.checked }, 'Settings updated')
     checkbox.checked = authStore.mobileAdvancedTools
 }
 </script>

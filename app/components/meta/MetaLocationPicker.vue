@@ -1,11 +1,9 @@
 <template>
-  <section class="meta-location-picker border border-neutral-200 p-3 space-y-3" aria-label="Meta location">
-    <div class="flex flex-wrap gap-2 items-center justify-between">
-      <div>
-        <p class="text-xs font-semibold uppercase tracking-wide">Location <span class="font-normal normal-case text-neutral-500">(optional)</span></p>
-        <p class="text-xs text-neutral-600 mt-1">{{ locationSummary }}</p>
-      </div>
-      <button type="button" class="px-3 py-2 border border-black text-xs font-medium hover:bg-black hover:text-white cursor-pointer disabled:opacity-40"
+  <section class="meta-location-picker min-w-0 border border-neutral-200 p-3 space-y-2" aria-label="Meta location">
+    <p class="text-sm font-semibold">Location <span class="font-normal text-neutral-500">(optional)</span></p>
+    <div class="flex min-h-11 flex-wrap gap-2 items-center justify-between">
+      <p class="text-xs text-neutral-600">{{ locationSummary }}</p>
+      <button type="button" class="min-h-11 px-3 py-2 border border-black text-xs font-medium hover:bg-black hover:text-white cursor-pointer disabled:opacity-40"
         :disabled="!countryCode" :aria-expanded="open" @click="toggleOpen">{{ open ? 'Hide map' : current ? 'Edit location' : 'Add location' }}</button>
     </div>
     <div v-if="open" class="space-y-3">

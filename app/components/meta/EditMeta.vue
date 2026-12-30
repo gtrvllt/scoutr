@@ -26,15 +26,15 @@
               <input type="text" class="w-full border-t-2 border-black px-4 py-2 text-sm" placeholder="Or paste image URL" @paste.prevent="onPaste" @click.prevent="" />
             </div>
 
-            <MetaGalleryPicker v-model="extraPhotos" />
             <!-- Fields -->
             <div class="flex flex-col gap-4">
-              <input v-model="form.name" type="text" class="w-full px-5 py-2 text-base border border-gray-200 focus:border-black focus:outline-none" placeholder="Meta name" />
+              <input v-model="form.name" type="text" class="w-full h-10 px-5 py-2 text-base border border-gray-200 focus:border-black focus:outline-none" placeholder="Meta name" />
 
               <!-- Tags -->
               <div class="relative">
-                <input v-model="tagSearch" type="text" class="w-full px-4 py-2 text-sm border border-gray-200 focus:border-black focus:outline-none"
-                  placeholder="Tags..."
+                <SelectedMetaTag v-if="selectedTags[0]" :tag="selectedTags[0]" @remove="removeTag(selectedTags[0]!)" />
+                <input v-else ref="tagInput" v-model="tagSearch" type="text" class="w-full h-10 px-4 py-2 text-sm border border-gray-200 focus:border-black focus:outline-none"
+                  aria-label="Add a tag" placeholder="Add a tag" :aria-invalid="!selectedTags.length"
                   @keydown.enter.prevent="handleTagEnter"
                   @keydown.down.prevent="navigateSuggestions(1)"
                   @keydown.up.prevent="navigateSuggestions(-1)"
@@ -42,7 +42,7 @@
                   @input="filterSuggestions"
                   @focus="tagFocused = true"
                   @blur="tagFocused = false" />
-                <ul v-if="suggestions.length && tagFocused"
+                <ul v-if="!selectedTags.length && suggestions.length && tagFocused"
                   class="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto border-2 border-black bg-white text-sm">
                   <li v-for="(s, index) in suggestions" :key="s"
                     class="cursor-pointer px-4 py-2 hover:bg-neutral-100"
@@ -50,19 +50,14 @@
                     @pointerdown.prevent="addTag(s)">{{ s }}</li>
                 </ul>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <span v-for="tag in selectedTags" :key="tag"
-                  class="inline-flex items-center gap-1 bg-black px-3 py-1 text-xs font-medium uppercase tracking-[0.3em] text-white">
-                  {{ tag }}
-                  <button type="button" class="text-white/70" @click="removeTag(tag)">&times;</button>
-                </span>
-              </div>
-
               <textarea v-model="form.description" rows="4"
                 class="w-full px-5 py-4 text-base border border-gray-200 focus:border-black focus:outline-none"
                 placeholder="Description" />
-              <MetaLocationPicker :country-code="meta?.country_code" v-model="location" @update:pending="locationPending = $event" />
             </div>
+            <MetaPremiumOptions :pending="locationPending">
+              <MetaGalleryPicker v-model="extraPhotos" class="min-w-0 border border-neutral-200 p-3" />
+              <MetaLocationPicker :country-code="meta?.country_code" v-model="location" @update:pending="locationPending = $event" />
+            </MetaPremiumOptions>
 
             <p v-if="submitError" class="text-sm text-rose-600">{{ submitError }}</p>
 
@@ -72,7 +67,7 @@
                 @click="close">Cancel</button>
               <button type="submit"
                 class="px-6 py-2 bg-black text-white text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
-                :disabled="submitting || !form.name || locationPending">
+                :disabled="submitting || !form.name || !hasSingleMetaTag(selectedTags) || locationPending">
                 {{ submitting ? 'Saving…' : 'Save' }}
               </button>
             </div>
@@ -84,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { isAllowedMetaTag, hasSingleMetaTag, normalizeMetaTag, primaryMetaTags } from '~/lib/metaTag'
 import { ref, reactive, watch } from 'vue'
 import { encodeScoutrPhoto } from '~/lib/scoutrPhoto'
 import { useSupabaseClient } from '~/lib/supabase.client'
@@ -92,6 +88,7 @@ import { updateMeta as apiUpdateMeta } from '~/lib/supabase.api'
 import type { Meta } from '@/types/meta'
 import { parseMetaLocation, type MetaLocation } from '~/lib/metaLocation'
 import MetaLocationPicker from './MetaLocationPicker.vue'
+import MetaPremiumOptions from './MetaPremiumOptions.vue'
 import { extraPhotoUrls, uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 
 const props = defineProps<{ modelValue: boolean; meta: Meta | null }>()
@@ -106,6 +103,7 @@ const authStore = useAuthStore()
 const form = reactive({ name: '', description: '' })
 const selectedTags = ref<string[]>([])
 const tagSearch = ref('')
+const tagInput = ref<HTMLInputElement | null>(null)
 const tagFocused = ref(false)
 const suggestions = ref<string[]>([])
 const activeSuggestionIndex = ref(-1)
@@ -130,22 +128,10 @@ watch(() => [props.meta, props.modelValue] as const, async ([meta, open]) => {
   locationPending.value = false
   submitError.value = null
 
-  const rawTags = meta.tags
-  if (!rawTags) {
-    selectedTags.value = []
-  } else if (Array.isArray(rawTags)) {
-    selectedTags.value = rawTags
-  } else {
-    try {
-      const parsed = JSON.parse(rawTags)
-      selectedTags.value = Array.isArray(parsed) ? parsed : rawTags.split(',').map((t: string) => t.trim()).filter(Boolean)
-    } catch {
-      selectedTags.value = rawTags.split(',').map((t: string) => t.trim()).filter(Boolean)
-    }
-  }
+  selectedTags.value = primaryMetaTags(meta.tags)
 
   const { data } = await supabase.from('meta_tags').select('name').order('name')
-  availableTags.value = (data ?? []).map((t) => t.name)
+  availableTags.value = (data ?? []).map((t) => t.name).filter(isAllowedMetaTag)
   filterSuggestions()
 }, { immediate: true })
 
@@ -174,8 +160,9 @@ const handleTabKey = (e: KeyboardEvent) => {
 }
 
 const addTag = (tag: string) => {
-  if (!tag.trim() || selectedTags.value.includes(tag)) return
-  selectedTags.value = [...selectedTags.value, tag]
+  const value = normalizeMetaTag(tag)
+  if (!isAllowedMetaTag(value)) return
+  selectedTags.value = [value]
   tagSearch.value = ''
   suggestions.value = []
   activeSuggestionIndex.value = -1
@@ -183,6 +170,8 @@ const addTag = (tag: string) => {
 
 const removeTag = (tag: string) => {
   selectedTags.value = selectedTags.value.filter(t => t !== tag)
+  filterSuggestions()
+  nextTick(() => tagInput.value?.focus())
 }
 
 const handleTagEnter = () => {
@@ -220,7 +209,7 @@ const uploadImage = async (file: File): Promise<string> => {
 }
 
 const onSubmit = async () => {
-  if (!props.meta || !form.name || submitting.value || locationPending.value) return
+  if (!props.meta || !form.name || !hasSingleMetaTag(selectedTags.value) || submitting.value || locationPending.value) return
   submitting.value = true
   submitError.value = null
   try {
@@ -234,7 +223,7 @@ const onSubmit = async () => {
     const payload = {
       name: form.name,
       description: form.description,
-      tags: selectedTags.value,
+      tags: JSON.stringify(selectedTags.value),
       image_url: imageUrl,
       metadata: { ...props.meta.metadata, additional_image_urls: additional, location: location.value },
       updated_by: authStore.user?.id,

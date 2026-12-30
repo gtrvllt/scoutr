@@ -38,7 +38,8 @@
             >Scout</NuxtLink>
         </div>
 
-        <div class="z-[70]  pl-4 h-full flex items-center">
+        <div class="header-account-actions z-[110] shrink-0 pl-4 h-full flex items-center">
+            <FeedbackDialog />
             <ClientOnly>
                 <UserMenu />
             </ClientOnly>
@@ -116,6 +117,12 @@ watch(burgerMenuOpen, async (open, _, onCleanup) => {
     border-radius: 0;
 }
 
+/* The icon artwork and links share the same clickable cursor. */
+.app-bar :deep(a[href]),
+.app-bar :deep(button:not(:disabled)) {
+    cursor: pointer;
+}
+
 /* Burger and close icon inherit the header contrast without a hover fill. */
 .app-bar :deep(.user-menu button), .app-bar > button {
     display: inline-flex;
@@ -140,6 +147,12 @@ watch(burgerMenuOpen, async (open, _, onCleanup) => {
     background: white;
 }
 
+.menu-actions a[aria-current="page"] {
+    background: black;
+    color: white;
+}
+
+
 .scoutr-logo {
     font-size: 25px;
     font-weight: 600;
@@ -154,7 +167,7 @@ watch(burgerMenuOpen, async (open, _, onCleanup) => {
 
 @media (max-width: 900px) {
     .app-bar { font-size: 13px; padding-inline: 6px; }
-    .app-bar > div:last-of-type { padding-left: 0; }
+    .header-account-actions { padding-left: 0; }
     .scoutr-logo { margin: 0; padding: 0; max-width: 100%; }
     .scoutr-logo img { width: 23vw; height: auto; }
     .main-actions { position: static; flex-shrink: 0; height: 100%; }

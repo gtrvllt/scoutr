@@ -139,14 +139,14 @@ const { data: country, pending, error } = await useAsyncData(
   border: 1px solid black;
 }
 .country-content :deep(.add-meta-fields .tag-select) { padding-inline: 0; }
-.country-content :deep(.meta-name-tags input) {
+.country-content :deep(.meta-name-tags :is(input, .selected-meta-tag)) {
   box-sizing: border-box;
   height: max(40px, 2.5rem);
   min-width: 0;
 }
-.country-content :deep(.add-meta-fields :is(input, textarea):focus-visible) {
-  outline: 2px solid black;
-  outline-offset: 2px;
+.country-content :deep(.add-meta-fields :is(input[type="text"], textarea):focus-visible) {
+  outline: none;
+  background-color: #f5f5f5;
 }
 .country-content :deep(.add-meta-open:is(:hover, :focus-within)),
 .country-content :deep(.meta-card:is(:hover, :focus-within)),

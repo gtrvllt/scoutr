@@ -2,147 +2,203 @@
   <div class="mx-auto max-w-3xl px-5 py-8 sm:py-12 leading-relaxed wrap-anywhere">
     <h1 class="text-3xl font-bold mb-4 text-gray-900">Newsletter</h1>
     <p class="mb-8">New features and fixes in Scoutr.</p>
-    <!-- RÈGLE RÉDACTION : entrées courtes et factuelles uniquement. Une ligne = une fonctionnalité. Pas de phrases longues, pas de mise en contexte. -->
-    <div class="border-l border-black pl-5 flex flex-col gap-4 bg-white">
-
-      <!-- 30 December 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">30 December 2026</h2>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Choose a unique username when you first sign in with Google.</li>
-          <li>Use the pencil icon in your account to edit your username.</li>
-          <li>See the author of community metas.</li>
-          <li>Add a short bio of up to 160 characters.</li>
-          <li>Select My metas in your account to see your contributions.</li>
-          <li>Add up to 10 photos to a meta.</li>
-          <li>Draw an area on the map to show where a clue appears.</li>
-          <li>Mark a point and adjust its radius with the slider.</li>
-          <li>Use Pencil to draw freehand lines on the map.</li>
-          <li>Turn on Advanced map tools on mobile in Settings to use points, circles and Pencil.</li>
-          <li>After answering in Scout, see the map if the meta has a location.</li>
-        </ul>
-      </div>
-
-      <!-- 28 December 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">28 December 2026</h2>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Filter by Scoutr Approved in All metas, on country pages and in Scout.</li>
-          <li>Search meta titles and descriptions.</li>
-          <li>Jump to a tag section on country pages and in All metas.</li>
-          <li>Click a photo in the expanded view to zoom in at the cursor.</li>
-          <li>Select a tag in the expanded view to see matching metas across countries.</li>
-          <li>Practice a single country in Scout.</li>
-          <li>Click or tap a quiz photo to zoom in on a detail.</li>
-          <li>Drag the photo to explore it from edge to edge.</li>
-          <li>Scroll to zoom out and fit the whole photo in the quiz frame.</li>
-          <li>In fullscreen, zoom out to fit the photo’s height above the answers.</li>
-          <li>Select Reset zoom to restore the original view.</li>
-          <li>Retry missed questions at the end of a round.</li>
-          <li>Keep the photo in view while reviewing answers.</li>
-          <li>Report outdated metas after answering.</li>
-        </ul>
-      </div>
-
-      <!-- 25 August 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">25 August 2026</h2>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Add a meta from All Metas using the country picker.</li>
-          <li>Filter All Metas by your own contributions.</li>
-          <li>Zoom with the mouse wheel.</li>
-          <li>Answer questions and review feedback in fullscreen.</li>
-          <li>Fixed tag saving when creating a meta.</li>
-        </ul>
-      </div>
-
-      <!-- 23 July 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">23 July 2026</h2>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Country header photos hosted on Supabase Storage.</li>
-          <li>Metas grouped by tag on country pages.</li>
-          <li>Tags shared across countries.</li>
-          <li>Edit metas in the expanded view.</li>
-          <li>Tag suggestions from all countries.</li>
-          <li>Consistent capitalization for tags.</li>
-          <li>Renamed “daily” to “Official tip”.</li>
-        </ul>
-      </div>
-
-      <!-- 22 June 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">22 June 2026</h2>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Rate metas after answering.</li>
-          <li>Choose your own metas or community metas.</li>
-        </ul>
-      </div>
-
-      <!-- 18 June 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">18 June 2026</h2>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Fixed Supabase and Mapbox configuration.</li>
-          <li>Country search focuses when the drawer opens.</li>
-          <li>Added 16 countries including India, Vietnam and Madagascar.</li>
-        </ul>
-        <p class="mt-4 text-gray-700">
-          <em><strong>The database was cleared ahead of beta testing.</strong></em>
+    <div class="border-l border-black pl-5 flex flex-col gap-7 bg-white">
+      <section v-for="release in releases" :key="release.date">
+        <h2 class="text-2xl font-bold mb-3">{{ release.date }}</h2>
+        <div class="space-y-3">
+          <div v-for="group in release.groups" :key="group.title">
+            <h3 class="font-semibold text-gray-900">{{ group.title }}</h3>
+            <ul class="list-disc pl-5 mt-1 text-gray-700">
+              <li v-for="detail in group.details" :key="detail">{{ detail }}</li>
+            </ul>
+          </div>
+        </div>
+        <p v-if="release.note" class="mt-4 text-gray-700">
+          <em>{{ release.note }}</em>
         </p>
-      </div>
-
-      <!-- 30 April 2026 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">30 April 2026</h2>
-        <h3 class="text-xl font-semibold text-gray-800">Scoutr redesign</h3>
-        <p class="mt-2 text-gray-700">
-          Scoutr was rebuilt for a faster experience.
-        </p>
-        <h3 class="text-xl font-semibold text-gray-800 mt-3">New features</h3>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Interactive world map with country links.</li>
-          <li>Country details, flags and meta galleries.</li>
-          <li>All Metas with tag filters.</li>
-          <li>Quiz settings, feedback and results.</li>
-          <li>Zoom and pan photos.</li>
-          <li>Google sign-in.</li>
-          <li>Image uploads, drag and drop and tag suggestions.</li>
-          <li>Confirmation before deleting a meta.</li>
-          <li>Country and continent search.</li>
-          <li>About, Donate, Newsletter and Terms of use pages.</li>
-          <li>Action notifications.</li>
-        </ul>
-      </div>
-
-      <!-- 7 October 2025 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">7 October 2025</h2>
-        <h3 class="text-xl font-semibold text-gray-800">Improvements</h3>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Improved world map.</li>
-          <li>Improved meta creation.</li>
-          <li>Improved tag creation.</li>
-          <li>The drawer closes after selecting a country.</li>
-        </ul>
-        <h3 class="text-xl font-semibold text-gray-800">Additions</h3>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Added Newsletter, About, Donate and Terms of use.</li>
-          <li>Improved meta creation.</li>
-          <li>Improved tag creation.</li>
-        </ul>
-      </div>
-
-      <!-- 7 May 2025 -->
-      <div class="gap-3 mt-2">
-        <h2 class="text-2xl font-bold">7 May 2025</h2>
-        <h3 class="text-xl font-semibold text-gray-800">New features</h3>
-        <ul class="list-disc pl-6 mt-2 text-gray-700">
-          <li>Create metas with new or existing tags.</li>
-          <li>Select a country on the world map.</li>
-        </ul>
-      </div>
-
+      </section>
     </div>
   </div>
 </template>
+
+<script setup lang="ts">
+// Newsletter: group changes by user-facing feature. Keep each detail short,
+// concrete and nontechnical; avoid separate bullets for individual controls.
+type Release = {
+  date: string
+  groups: { title: string; details: string[] }[]
+  note?: string
+}
+
+const releases: Release[] = [
+  {
+    date: '30 December 2026',
+    groups: [
+      {
+        title: 'Added meta geolocation',
+        details: [
+          'Show where a clue can be found using points, areas or freehand drawings.',
+          'Enable advanced map tools on mobile from Settings.',
+          'See the clue location after answering in Scout.',
+        ],
+      },
+      {
+        title: 'Updated account space',
+        details: [
+          'A unique username is now required. You can change it at any time.',
+          'Add a short bio and quickly access your own metas.',
+          'See who created each community meta.',
+        ],
+      },
+      {
+        title: 'Added photo galleries',
+        details: ['Add up to 10 photos to a meta.'],
+      },
+    ],
+  },
+  {
+    date: '28 December 2026',
+    groups: [
+      {
+        title: 'Find metas more easily',
+        details: [
+          'Filter Scoutr Approved metas and search titles and descriptions.',
+          'Jump to tag sections or explore matching metas across countries.',
+        ],
+      },
+      {
+        title: 'Improved Scout practice',
+        details: [
+          'Practice a single country and retry missed questions.',
+          'Keep the photo in view and report outdated metas after answering.',
+        ],
+      },
+      {
+        title: 'Improved photo zoom',
+        details: [
+          'Zoom in on details in expanded metas and in Scout.',
+          'Move around, fit the full photo and reset zoom during a quiz.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '25 August 2026',
+    groups: [
+      {
+        title: 'Meta creation and browsing',
+        details: [
+          'Create a meta from All metas and filter your own contributions.',
+          'Fixed an issue when saving tags.',
+        ],
+      },
+      {
+        title: 'Improved photo and quiz controls',
+        details: ['Zoom with the mouse wheel and answer or review feedback in fullscreen.'],
+      },
+    ],
+  },
+  {
+    date: '23 July 2026',
+    groups: [
+      {
+        title: 'Improved meta organization',
+        details: [
+          'Country metas are grouped by shared tags, with consistent capitalization and suggestions.',
+          'Edit metas in the expanded view.',
+          'Renamed “daily” to “Official tip”.',
+        ],
+      },
+      {
+        title: 'Country pages',
+        details: ['Updated the way country header photos are hosted.'],
+      },
+    ],
+  },
+  {
+    date: '22 June 2026',
+    groups: [
+      {
+        title: 'Scout practice',
+        details: [
+          'Choose your own metas or community metas.',
+          'Rate metas after answering.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '18 June 2026',
+    groups: [
+      {
+        title: 'Expanded country coverage',
+        details: [
+          'Added 16 countries, including India, Vietnam and Madagascar.',
+          'Improved country search in the navigation drawer.',
+        ],
+      },
+      {
+        title: 'Fixes',
+        details: ['Fixed map and data configuration issues.'],
+      },
+    ],
+    note: 'The database was cleared ahead of beta testing.',
+  },
+  {
+    date: '30 April 2026',
+    groups: [
+      {
+        title: 'Scoutr redesign',
+        details: ['Scoutr was rebuilt for a faster experience.'],
+      },
+      {
+        title: 'Explore the world',
+        details: [
+          'Interactive world map, country details, flags and meta galleries.',
+          'Search countries and continents, or filter All metas by tag.',
+        ],
+      },
+      {
+        title: 'Practice and contribute',
+        details: [
+          'Quiz settings, feedback and results; zoom and pan photos.',
+          'Google sign-in, image uploads and tag suggestions.',
+          'Confirmation before deleting a meta and action notifications.',
+        ],
+      },
+      {
+        title: 'New pages',
+        details: ['About, Donate, Newsletter and Terms of use.'],
+      },
+    ],
+  },
+  {
+    date: '7 October 2025',
+    groups: [
+      {
+        title: 'Improved navigation and creation',
+        details: [
+          'Improved world map, meta creation and tag creation.',
+          'The navigation drawer closes after selecting a country.',
+        ],
+      },
+      {
+        title: 'New pages',
+        details: ['Added Newsletter, About, Donate and Terms of use.'],
+      },
+    ],
+  },
+  {
+    date: '7 May 2025',
+    groups: [
+      {
+        title: 'New features',
+        details: [
+          'Create metas with new or existing tags.',
+          'Select a country on the world map.',
+        ],
+      },
+    ],
+  },
+]
+</script>

@@ -1,6 +1,14 @@
 
 # Agents et Patterns de Développement du Projet Nuxt 4
 
+## Photos Scoutr Approved
+
+Pour toute nouvelle photo ou tout remplacement sur une méta Scoutr Approved, suivre [la procédure dédiée](docs/scoutr-approved.md). Utiliser WebP qualité 95, sans agrandissement. Conserver le format des photos communautaires.
+
+
+## Direction artistique de Scoutr
+
+Pour les modifications visuelles, partir du site actuel et suivre les dernières indications de l’utilisateur. Ne plus utiliser les captures Figma comme référence.
 
 ## 1. Structure Générale (Nuxt 4)
 

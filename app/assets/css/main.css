@@ -36,3 +36,15 @@ body {
 .page-bottom-space:has(.quiz-play.expanded) {
   --page-bottom-gap: 0px;
 }
+
+/* Text controls retain their single border and a visible focus fill. */
+:is(input:not([type]), input[type="text"], input[type="search"], textarea):focus {
+  outline: none;
+  background-color: #f5f5f5;
+  border-color: #000;
+}
+
+/* Placeholders in meta creation and editing use the stronger treatment. */
+:is(.add-meta-fields, .edit-meta-body, .meta-focus-card) :is(input, textarea)::placeholder {
+  font-weight: 700;
+}

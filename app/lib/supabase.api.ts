@@ -60,13 +60,13 @@ export async function deleteMeta(id: string | number, token?: string): Promise<R
   return { data: res.data ?? null, error: res.error ?? null }
 }
 
-export function fetchOwnOutdatedReport(metaId: string, userId: string) {
-  return getClient().from('meta_outdated_reports').select('meta_id')
+export function fetchOwnMetaReport(metaId: string, userId: string) {
+  return getClient().from('meta_outdated_reports').select('meta_id, reason')
     .eq('meta_id', metaId).eq('user_id', userId).maybeSingle()
 }
 
-export function reportOutdatedMeta(metaId: string) {
-  return getClient().from('meta_outdated_reports').insert({ meta_id: metaId })
+export function reportMeta(metaId: string, reason: string, comment: string | null) {
+  return getClient().from('meta_outdated_reports').insert({ meta_id: metaId, reason, comment })
 }
 
 export function fetchOutdatedCount(metaId: string) {

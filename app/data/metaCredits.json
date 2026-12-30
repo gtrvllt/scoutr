@@ -1878,5 +1878,45 @@
     "license": "CC BY-SA 4.0",
     "url": "https://creativecommons.org/licenses/by-sa/4.0/",
     "changes": "Original photograph cropped at native resolution, reduced without enlargement and converted once to WebP quality 95"
+  },
+  {
+    "id": "23c5f0da-b673-4751-992f-b9afc4e319d2",
+    "name": "Concrete poles with V-braced crossarms",
+    "author": "High Contrast via Wikimedia Commons",
+    "date": "2009",
+    "source": "https://commons.wikimedia.org/wiki/File:Medium_voltage_power_line_near_Azraq.JPG",
+    "license": "CC BY 3.0 DE",
+    "url": "https://creativecommons.org/licenses/by/3.0/de/",
+    "changes": "Source photograph cropped at native resolution, reduced without enlargement and converted once to WebP quality 95"
+  },
+  {
+    "id": "d24c88c1-da63-4f32-a37f-1ce85a334d58",
+    "name": "Slender poles with raised central insulator",
+    "author": "brunosan via Mapillary via Wikimedia Commons",
+    "date": "2017-05-21",
+    "source": "https://www.mapillary.com/app/?pKey=4612473955434049&focus=photo",
+    "license": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Source photograph cropped at native resolution, reduced without enlargement and converted once to WebP quality 95"
+  },
+  {
+    "id": "d542d330-df94-4a5f-a28d-2255891df937",
+    "name": "Steel lattice utility poles",
+    "author": "Gunduzhan via Wikimedia Commons",
+    "date": "2010-04-11",
+    "source": "https://commons.wikimedia.org/wiki/File:Utility_poles_turkish_style_10.jpg",
+    "license": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Source photograph cropped at native resolution, reduced without enlargement and converted once to WebP quality 95"
+  },
+  {
+    "id": "1da51ea7-5bff-43d7-b936-e7bee6dd5fee",
+    "name": "Stacked crossarms with curved cable loops",
+    "author": "HighVoltage 5576 via Wikimedia Commons",
+    "date": "2021-11-30",
+    "source": "https://commons.wikimedia.org/wiki/File:Poles_in_San_Jos%C3%A9.jpg",
+    "license": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "Source photograph cropped at native resolution, reduced without enlargement and converted once to WebP quality 95"
   }
 ]

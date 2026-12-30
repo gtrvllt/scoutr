@@ -3,7 +3,8 @@
     <transition name="fade">
       <div class="add-meta-block" :class="hideClose ? '' : 'border-2 border-black'">
         <form id="add-meta-form" :class="{ 'add-meta-open': isCreating }" @submit.prevent="onSubmit">
-          <div v-if="isCreating" class="add-meta-fields flex flex-col gap-6 bg-white/95 lg:flex-row" :class="noPadding ? 'px-0 py-4' : 'p-6'">
+          <div v-if="isCreating" class="add-meta-fields flex flex-col gap-4 bg-white/95" :class="noPadding ? 'px-0 py-4' : 'p-6'">
+            <div class="flex flex-col gap-6 lg:flex-row">
             <div class="media-panel flex flex-1 cursor-pointer flex-col " @dragover.prevent @drop.prevent="onDrop">
               <input ref="fileInput" type="file" accept="image/*" class="hidden" @change="onFileChange" />
               <div class="image-container border-2 border-black">
@@ -27,25 +28,25 @@
               </div>
               <input ref="pasteInput" type="text" class="border-2 border-black px-4 py-2 mt-2 text-sm"
                 aria-label="Paste an image" placeholder="Or paste your image" @paste.prevent="onPaste" @click.prevent="" />
-              <MetaGalleryPicker v-model="extraPhotos" class="mt-4" />
             </div>
 
             <div class="flex flex-1 flex-col gap-4">
               <div class="meta-name-tags flex flex-col gap-4 lg:flex-row">
                 <input v-model="form.name" type="text" class="w-full px-5 py-2 text-base h-10 shadow-inner"
                   aria-label="Meta name" placeholder="Meta name" />
-                <div class="tag-select w-full px-4">
+                <div class="tag-select w-full min-w-0">
                   <div class="relative">
-                    <input v-model="tagSearch" type="text" class="w-full px-4 py-2 text-sm"
+                    <SelectedMetaTag v-if="selectedTags[0]" :tag="selectedTags[0]" @remove="removeTag(selectedTags[0]!)" />
+                    <input v-else ref="tagInput" v-model="tagSearch" type="text" class="w-full h-10 px-4 py-2 text-sm"
                       :class="showErrors && selectedTags.length === 0 ? 'ring-2 ring-black' : ''"
-                      aria-label="Tags" placeholder="Tags..."
+                      aria-label="Add a tag" placeholder="Add a tag" :aria-invalid="showErrors && !selectedTags.length"
                       @keydown.enter.prevent="handleTagEnter"
                       @keydown.down.prevent="navigateSuggestions(1)"
                       @keydown.up.prevent="navigateSuggestions(-1)"
                       @keydown.tab="handleTabKey"
                       @input="filterSuggestions" @focus="tagFocused = true"
                       @blur="tagFocused = false" />
-                    <ul v-if="suggestions.length && tagFocused"
+                    <ul v-if="!selectedTags.length && suggestions.length && tagFocused"
                       class="suggestions absolute z-10 mt-2 max-h-40 w-full overflow-y-auto border-2 border-black bg-white text-sm">
                       <li v-for="(suggestion, index) in suggestions" :key="suggestion"
                         class="cursor-pointer px-4 py-2 hover:bg-neutral-100"
@@ -55,25 +56,21 @@
                       </li>
                     </ul>
                     <p v-if="showErrors && selectedTags.length === 0" class="flex items-center gap-1 mt-1 text-xs text-black font-medium">
-                      <span>✕</span> At least one tag is required
+                      <span>✕</span> A tag is required
                     </p>
                   </div>
                 </div>
 
               </div>
-              <div class="">
-                <span v-for="tag in selectedTags" :key="tag"
-                  class="inline-flex items-center gap-1 bg-black px-3 py-1 text-xs font-medium uppercase tracking-[0.3em] text-white overflow-hidden mr-2">
-                  <span class="block truncate max-w-[140px]" :title="tag">{{ truncate(tag) }}</span>
-                  <button type="button" class="text-white/70" @click="removeTag(tag)">&times;</button>
-                </span>
-              </div>
-
-              <textarea v-model="form.description" rows="3" class="w-full shadow-inner px-5 py-4 text-base"
+              <textarea v-model="form.description" rows="3" class="w-full shadow-inner px-5 py-4 text-base lg:min-h-0 lg:flex-1 lg:resize-none"
                 aria-label="Description (optional)" placeholder="Description (optional)"></textarea>
-              <MetaLocationPicker :country-code="countryCode" v-model="location" @update:pending="locationPending = $event" />
             </div>
             <img v-if="!hideClose" class="close-add-meta cursor-pointer" :src="closeIcon" @click="onClose">
+            </div>
+            <MetaPremiumOptions :pending="locationPending">
+              <MetaGalleryPicker v-model="extraPhotos" class="min-w-0 border border-neutral-200 p-3" />
+              <MetaLocationPicker :country-code="countryCode" v-model="location" @update:pending="locationPending = $event" />
+            </MetaPremiumOptions>
           </div>
           <div v-if="isCreating && showErrors" role="alert" class="text-sm font-semibold">
             <p v-if="!form.file">Choose an image.</p>
@@ -83,7 +80,7 @@
             class="add-meta-button group flex items-center justify-center transition hover:bg-black hover:text-white cursor-pointer"
             :class="isCreating ? 'border-1 border-black' : ''"
             :disabled="isCreating && (!country || submitting || locationPending)"
-            :style="{ width: isCreating ? (noPadding ? '100%' : 'calc(100% - 48px)') : '100%', margin: isCreating ? (noPadding ? '0' : '24px') : '0' }"
+            :style="{ width: isCreating ? (noPadding ? '100%' : 'calc(100% - 48px)') : '100%', margin: isCreating ? (noPadding ? '0' : '0 24px 24px') : '0' }"
             @click="onSubmit">
 
             {{ submitting ? 'Saving…' : isCreating ? 'Add the meta' : country && !hideClose ? 'New Meta' : 'Add a meta' }}
@@ -120,12 +117,14 @@
 </template>
 
 <script setup lang="ts">
+import { isAllowedMetaTag, hasSingleMetaTag, normalizeMetaTag } from '~/lib/metaTag'
 import { computed, reactive, ref, watch } from 'vue'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import { useAuthStore } from '~/stores/auth'
 import { createMeta as apiCreateMeta } from '~/lib/supabase.api'
 import { type MetaLocation } from '~/lib/metaLocation'
 import MetaLocationPicker from './MetaLocationPicker.vue'
+import MetaPremiumOptions from './MetaPremiumOptions.vue'
 import { uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 import closeIcon from '@/assets/icons/close.svg'
 const onClose = () => {
@@ -139,6 +138,7 @@ const emit = defineEmits<{ (e: 'meta-added', meta: Meta): void }>()
 
 const supabase = useSupabaseClient()
 const authStore = useAuthStore()
+const toast = useToast()
 
 const isCreating = ref(props.open || !props.country)
 defineExpose({ isCreating })
@@ -154,6 +154,7 @@ const pasteInput = ref<HTMLInputElement | null>(null)
 const availableTagNames = ref<string[]>([])
 const selectedTags = ref<string[]>([])
 const tagSearch = ref('')
+const tagInput = ref<HTMLInputElement | null>(null)
 const suggestions = ref<string[]>([])
 const activeSuggestionIndex = ref(-1)
 const tagFocused = ref(false)
@@ -167,7 +168,7 @@ const form = reactive({
 
 const countryCode = computed(() => props.country?.code?.toUpperCase?.())
 
-const isValid = computed(() => !!form.name.trim() && !!form.file && !!countryCode.value && selectedTags.value.length > 0 && !locationPending.value)
+const isValid = computed(() => !!form.name.trim() && !!form.file && !!countryCode.value && hasSingleMetaTag(selectedTags.value) && !locationPending.value)
 
 // Move loadTags definition above watcher to fix ReferenceError
 const loadTags = async () => {
@@ -181,7 +182,7 @@ const loadTags = async () => {
     return
   }
   // deduplicate tag names across countries
-  availableTagNames.value = [...new Set((data ?? []).map((t) => t.name))]
+  availableTagNames.value = [...new Set((data ?? []).map((t) => t.name).filter(isAllowedMetaTag))]
   filterSuggestions()
 }
 
@@ -224,9 +225,9 @@ const handleTabKey = (e: KeyboardEvent) => {
 }
 
 const addTag = (tag: string) => {
-  const value = normalizeTag(tag)
-  if (!value || selectedTags.value.includes(value)) return
-  selectedTags.value = [...selectedTags.value, value]
+  const value = normalizeMetaTag(tag)
+  if (!isAllowedMetaTag(value)) return
+  selectedTags.value = [value]
   tagSearch.value = ''
   suggestions.value = []
   activeSuggestionIndex.value = -1
@@ -239,17 +240,17 @@ const truncate = (s: string, max = 20) => {
 
 const removeTag = (tag: string) => {
   selectedTags.value = selectedTags.value.filter((t) => t !== tag)
+  filterSuggestions()
+  nextTick(() => tagInput.value?.focus())
 }
-
-const normalizeTag = (s: string) => s.trim().charAt(0).toUpperCase() + s.trim().slice(1).toLowerCase()
 
 const handleTagEnter = async () => {
   if (activeSuggestionIndex.value >= 0 && suggestions.value[activeSuggestionIndex.value]) {
     addTag(suggestions.value[activeSuggestionIndex.value]!)
     return
   }
-  const value = normalizeTag(tagSearch.value)
-  if (!value) return
+  const value = normalizeMetaTag(tagSearch.value)
+  if (!isAllowedMetaTag(value)) return
   if (availableTagNames.value.includes(value)) {
     addTag(value)
   } else {
@@ -258,7 +259,7 @@ const handleTagEnter = async () => {
 }
 
 const createTag = async (value: string) => {
-  if (!countryCode.value) return
+  if (!countryCode.value || !isAllowedMetaTag(value)) return
   try {
     const { error } = await supabase
       .from('meta_tags')
@@ -404,6 +405,7 @@ const submit = async () => {
     }
     const { data, error } = await apiCreateMeta(payload)
     if (error) throw error
+    toast.add({ title: 'Meta added', color: 'neutral' })
     emit('meta-added', data as Meta)
     resetForm()
     isCreating.value = false

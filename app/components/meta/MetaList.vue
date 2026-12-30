@@ -55,24 +55,24 @@
           </button>
         </div>
         <div class="flex justify-center gap-6 text-sm font-semibold">
-          <button v-if="tagOptions.length > 6" :aria-expanded="allTagsOpen" @click="allTagsOpen = !allTagsOpen">
+          <button v-if="tagOptions.length > 6" :aria-expanded="allTagsOpen" class="cursor-pointer" @click="allTagsOpen = !allTagsOpen">
             {{ allTagsOpen ? '⌃  Show fewer tags  ⌃' : '⌄  Show all tags  ⌄' }}
           </button>
-          <button v-if="filterCount" class="underline" @click="clearTags">Reset tags</button>
+          <button v-if="filterCount" class="underline cursor-pointer" @click="clearTags">Reset tags</button>
         </div>
       </div>
       <div v-if="!countryCode && tagOptions.length" class="mt-6">
         <div class="tag-strip" role="group" aria-label="Filter by tag">
           <div v-for="(row, index) in tagRows" :key="index" class="tag-row">
             <button v-for="tag in row" :key="tag" type="button" :aria-pressed="isTagSelected(tag)"
-              class="tag-button inline-flex items-center gap-1.5" @click="toggleFilter(tag)">
+              class="tag-button inline-flex items-center gap-1.5 cursor-pointer" @click="toggleFilter(tag)">
               <img v-if="tag === APPROVED_TAG" src="/favicon.svg" alt="" class="size-4 shrink-0 brightness-0" :class="{ invert: approvedOnly }" />
               {{ tagLabel(tag) }}
             </button>
           </div>
           <span v-if="!matchingTags.length" class="text-sm">No matching tags.</span>
         </div>
-        <button v-if="filterCount" type="button" class="mt-2 text-sm underline" @click="clearTags">
+        <button v-if="filterCount" type="button" class="mt-2 text-sm underline cursor-pointer" @click="clearTags">
           Reset tags ({{ filterCount }})
         </button>
       </div>
@@ -394,7 +394,6 @@ const handleMetaError = (message: string) => {
 
 const handleMetaAdded = (meta: Meta) => {
   metas.value.unshift(meta)
-  toast.add({ title: 'Meta added', color: 'neutral' })
 }
 
 </script>
@@ -424,6 +423,7 @@ section > div[inert],
 }
 .tag-index-all { right: -49px; }
 .tag-index a {
+  cursor: pointer;
   position: relative;
   display: flex;
   align-items: center;
@@ -467,6 +467,7 @@ section > div[inert],
   width: max-content;
   gap: 8px;
 }
+.country-tag, .tag-button { cursor: pointer; }
 .tag-button {
   flex: none;
   height: var(--tag-height);

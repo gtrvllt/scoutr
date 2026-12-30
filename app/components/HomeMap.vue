@@ -2,7 +2,7 @@
   <div class="map-container">
     <div class="destination-banner">
       <span class="sr-only">Please select a destination</span>
-      <div class="destination-track" aria-hidden="true">
+      <div ref="tickerTrackRef" class="destination-track" :style="{ animationDuration: tickerDuration + 's' }" aria-hidden="true">
         <div v-for="copy in 2" :key="copy" class="destination-strip">
           <span v-for="(message, index) in bannerStrip" :key="index">{{ hoveredCountry || message }} //// <span>↗</span></span>
         </div>
@@ -32,10 +32,12 @@ const isLoading = ref(true)
 let mapRef: any = null
 let hoveredFeatureIdRef: any = null
 let lastHoveredNameRef: string | null = null
-let rafRef: number | null = null
 
 const bannerMessages = ['Now boarding', 'Where to next?', 'Let’s scout']
-const bannerStrip = [...bannerMessages, ...bannerMessages]
+const bannerStrip = Array.from({ length: 6 }, () => bannerMessages).flat()
+const tickerTrackRef = ref<HTMLDivElement | null>(null)
+const tickerDuration = ref(30)
+let tickerResize: ResizeObserver | null = null
 const hoveredCountry = ref<string | null>(null)
 const countries = ref<any[]>([])
 
@@ -43,6 +45,14 @@ const router = useRouter()
 const countryListStore = useCountryListStore()
 
 onMounted(async () => {
+  const track = tickerTrackRef.value
+  if (track) {
+    tickerResize = new ResizeObserver(() => {
+      // The two strips have identical width. Keep a consistent travel speed.
+      tickerDuration.value = Math.max(12, track.scrollWidth / 2 / 45)
+    })
+    tickerResize.observe(track)
+  }
   const config = useRuntimeConfig()
   const token = config.public.mapboxToken as string | undefined
 
@@ -124,9 +134,19 @@ onMounted(async () => {
       source: 'countries',
       filter: ['!=', ['get', 'iso_a2'], 'AQ'],
       paint: {
-        'fill-color': ['case', ['boolean', ['feature-state', 'hover'], false],
-          ['case', ['boolean', ['get', 'isCovered'], false], '#1d817b', '#a8a8a8'],
-          ['case', ['boolean', ['get', 'isCovered'], false], '#04BCAF', '#d7d7d7']],
+        'fill-color': ['case', ['boolean', ['get', 'isCovered'], false], '#04BCAF', '#d7d7d7'],
+        'fill-opacity': 1,
+      },
+    })
+
+    // A separate filtered fill makes the hovered country visibly lighter on the globe.
+    map.addLayer({
+      id: 'countries-hover',
+      type: 'fill',
+      source: 'countries',
+      filter: ['==', ['id'], -1],
+      paint: {
+        'fill-color': ['case', ['boolean', ['get', 'isCovered'], false], '#58d4c9', '#eeeeee'],
         'fill-opacity': 1,
       },
     })
@@ -150,46 +170,25 @@ onMounted(async () => {
     fitWorld()
     map.on('resize', fitWorld)
 
-    const onMouseMove = (e: any) => {
-      if (rafRef) return
-      rafRef = requestAnimationFrame(() => {
-        rafRef = null
-        const feature = e.features?.[0]
-        if (!feature) return
-
-        const name = feature?.properties?.name ?? null
-        if (lastHoveredNameRef !== name) {
-          lastHoveredNameRef = name
-          hoveredCountry.value = name
-        }
-
-        const newId = feature.id
-        const prevId = hoveredFeatureIdRef
-        if (newId !== prevId) {
-          if (prevId !== null && prevId !== undefined) {
-            map.setFeatureState({ source: 'countries', id: prevId }, { hover: false })
-          }
-          hoveredFeatureIdRef = newId
-          if (newId !== undefined && newId !== null) {
-            map.setFeatureState({ source: 'countries', id: newId }, { hover: true })
-          }
-        }
-
-        map.getCanvas().style.cursor = 'pointer'
-      })
+    const setHoveredCountry = (feature: any = null) => {
+      const id = feature?.id ?? null
+      const name = feature?.properties?.name ?? null
+      if (hoveredFeatureIdRef !== id) {
+        hoveredFeatureIdRef = id
+        map.setFilter('countries-hover', ['==', ['id'], id ?? -1])
+      }
+      if (lastHoveredNameRef !== name) {
+        lastHoveredNameRef = name
+        hoveredCountry.value = name
+      }
+      map.getCanvas().style.cursor = feature ? 'pointer' : ''
     }
 
-    map.on('mousemove', 'countries-fill', onMouseMove)
-
-    map.on('mouseleave', 'countries-fill', () => {
-      if (hoveredFeatureIdRef !== null) {
-        map.setFeatureState({ source: 'countries', id: hoveredFeatureIdRef }, { hover: false })
-      }
-      hoveredFeatureIdRef = null
-      hoveredCountry.value = null
-      lastHoveredNameRef = null
-      map.getCanvas().style.cursor = ''
+    // Query the base fill directly on map motion; the highlight never intercepts the hit test.
+    map.on('mousemove', (e: any) => {
+      setHoveredCountry(map.queryRenderedFeatures(e.point, { layers: ['countries-fill'] })[0])
     })
+    map.on('mouseout', () => setHoveredCountry())
 
     map.on('click', 'countries-fill', (e: any) => {
       const feature = e.features?.[0]
@@ -229,12 +228,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-  if (rafRef !== null) {
-    try {
-      cancelAnimationFrame(rafRef)
-    } catch (e) {}
-    rafRef = null
-  }
+  tickerResize?.disconnect()
   if (mapRef) {
     mapRef.remove()
     mapRef = null
@@ -263,7 +257,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .destination-track { display: flex; width: max-content; animation: destination-ticker 30s linear infinite; }
-.destination-strip { display: flex; flex-shrink: 0; }
+.destination-strip { display: flex; flex-shrink: 0; min-width: 100vw; justify-content: space-between; }
 .destination-strip > span { display: flex; align-items: center; gap: .65em; padding-inline: .5em; }
 .destination-strip > span > span { font-size: 1.3em; }
 @keyframes destination-ticker { to { transform: translateX(-50%); } }

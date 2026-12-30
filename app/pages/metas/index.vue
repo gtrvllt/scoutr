@@ -151,9 +151,7 @@ const clearCountry = () => {
 const countryFlag = (code: string) =>
   code.toUpperCase().replace(/./g, c => String.fromCodePoint(0x1F1E6 - 65 + c.charCodeAt(0)))
 
-const toast = useToast()
 const onMetaAdded = () => {
-  toast.add({ title: 'Meta added', color: 'neutral' })
   list.value?.refresh()
   showForm.value = false
   selectedCountry.value = null

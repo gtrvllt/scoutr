@@ -10,7 +10,7 @@
             <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div class="">
                     <NuxtLink v-if="route.path === '/metas' && meta.country_code && countryLink"
-                        :to="countryLink" class="block w-fit" @click.stop>
+                        :to="countryLink" class="meta-country-link block w-fit cursor-pointer" @click.stop>
                         <MetaCountry :code="meta.country_code" />
                     </NuxtLink>
                     <h3 class="text-2xl leading-tight" :class="isMetaHovered ? 'font-bold' : 'font-normal'">{{ resolvedTitle }}</h3>
@@ -27,7 +27,7 @@
                     <PictoRow :actions="visibleActions" :isMetaHovered="isMetaHovered" />
                 </div>
             </div>
-            <MetaDescription :meta="meta" class="max-w-[80ch] text-base leading-relaxed text-neutral-700" />
+            <MetaDescription :meta="meta" class="max-w-[80ch] line-clamp-3 wrap-anywhere text-base leading-relaxed text-neutral-700" />
             <ul v-if="normalizedTags.length" aria-label="Meta tags" class="mt-auto flex flex-wrap gap-2 pt-3">
                 <li v-for="tag in normalizedTags" :key="tag">
                     <button type="button" :aria-label="`Filter by ${tag}`"
@@ -74,40 +74,35 @@
                                 </div>
                             </div>
 
-                            <MetaGalleryPicker v-model="editExtraPhotos" />
                             <div class="flex flex-col gap-3">
                                 <input v-model="editForm.name" type="text"
-                                    class="w-full px-4 py-2 text-base border border-gray-200 focus:border-black focus:outline-none"
+                                    class="w-full h-10 px-4 py-2 text-base border border-gray-200 focus:border-black focus:outline-none"
                                     placeholder="Meta name" />
 
                                 <div class="relative">
-                                    <input v-model="editTagSearch" type="text"
-                                        class="w-full px-4 py-2 text-sm border border-gray-200 focus:border-black focus:outline-none"
-                                        placeholder="Tags..."
+                                    <SelectedMetaTag v-if="editSelectedTags[0]" :tag="editSelectedTags[0]" @remove="removeEditTag(editSelectedTags[0]!)" />
+                                    <input v-else ref="editTagInput" v-model="editTagSearch" type="text"
+                                        class="w-full h-10 px-4 py-2 text-sm border border-gray-200 focus:border-black focus:outline-none"
+                                        aria-label="Add a tag" placeholder="Add a tag" :aria-invalid="!editSelectedTags.length"
                                         @keydown.enter.prevent="handleEditTagEnter"
                                         @input="filterEditSuggestions"
                                         @focus="editTagFocused = true"
                                         @blur="editTagFocused = false" />
-                                    <ul v-if="editSuggestions.length && editTagFocused"
+                                    <ul v-if="!editSelectedTags.length && editSuggestions.length && editTagFocused"
                                         class="absolute z-10 mt-1 max-h-40 w-full overflow-y-auto border-2 border-black bg-white text-sm">
                                         <li v-for="s in editSuggestions" :key="s"
                                             class="cursor-pointer px-4 py-2 hover:bg-neutral-100"
                                             @pointerdown.prevent="addEditTag(s)">{{ s }}</li>
                                     </ul>
                                 </div>
-                                <div class="flex flex-wrap gap-2">
-                                    <span v-for="tag in editSelectedTags" :key="tag"
-                                        class="inline-flex items-center gap-1 bg-black px-3 py-1 text-xs font-medium uppercase tracking-[0.3em] text-white">
-                                        {{ tag }}
-                                        <button type="button" class="text-white/70" @click="removeEditTag(tag)">&times;</button>
-                                    </span>
-                                </div>
-
                                 <textarea v-model="editForm.description" rows="3"
                                     class="w-full px-4 py-3 text-base border border-gray-200 focus:border-black focus:outline-none"
                                     placeholder="Description" />
-                                <MetaLocationPicker :country-code="meta.country_code" v-model="editLocation" @update:pending="editLocationPending = $event" />
                             </div>
+                            <MetaPremiumOptions :pending="editLocationPending">
+                                <MetaGalleryPicker v-model="editExtraPhotos" class="min-w-0 border border-neutral-200 p-3" />
+                                <MetaLocationPicker :country-code="meta.country_code" v-model="editLocation" @update:pending="editLocationPending = $event" />
+                            </MetaPremiumOptions>
 
                             <p v-if="editError" class="text-sm text-rose-600">{{ editError }}</p>
 
@@ -117,7 +112,7 @@
                                     @click="cancelEdit">Cancel</button>
                                 <button type="button"
                                     class="px-5 py-2 bg-black text-white text-sm font-medium hover:bg-gray-800 transition-colors disabled:opacity-50"
-                                    :disabled="editSubmitting || !editForm.name || editLocationPending"
+                                    :disabled="editSubmitting || !editForm.name || !hasSingleMetaTag(editSelectedTags) || editLocationPending"
                                     @click="submitEdit">
                                     {{ editSubmitting ? 'Saving…' : 'Save' }}
                                 </button>
@@ -168,7 +163,7 @@
                                     <ul v-if="normalizedTags.length" aria-label="Meta tags" class="flex flex-wrap gap-2">
                                         <li v-for="tag in normalizedTags" :key="tag">
                                             <NuxtLink :to="{ path: '/metas', query: { tag } }"
-                                                class="block border border-neutral-300 px-2 py-1 text-xs wrap-anywhere hover:border-black"
+                                                class="block border border-neutral-300 px-2 py-1 text-xs wrap-anywhere cursor-pointer hover:border-black"
                                                 @click.exact="openTag(tag)">
                                                 {{ tag }}
                                             </NuxtLink>
@@ -176,6 +171,7 @@
                                     </ul>
                                 </MetaDescription>
                                 <MetaLocationView :location="meta.metadata?.location" :country-code="meta.country_code" />
+                                <MetaReport :meta="meta" @sign-in="closeFocus" />
                             </section>
                         </template>
                     </div>
@@ -186,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import { isAllowedMetaTag, hasSingleMetaTag, normalizeMetaTag, primaryMetaTags } from '~/lib/metaTag'
 import { computed, reactive, ref, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import type { Meta } from '@/types/meta'
@@ -194,6 +191,7 @@ import { deleteMeta as apiDeleteMeta, updateMeta as apiUpdateMeta } from '~/lib/
 import { encodeScoutrPhoto } from '~/lib/scoutrPhoto'
 import { parseMetaLocation, type MetaLocation } from '~/lib/metaLocation'
 import MetaLocationPicker from '~/components/meta/MetaLocationPicker.vue'
+import MetaPremiumOptions from '~/components/meta/MetaPremiumOptions.vue'
 import MetaLocationView from '~/components/meta/MetaLocationView.vue'
 import { allPhotoUrls, extraPhotoUrls, uploadExtraPhotos, type ExtraPhoto } from '~/lib/metaMedia'
 import { useSupabaseClient } from '~/lib/supabase.client'
@@ -239,6 +237,7 @@ const isEditing = ref(false)
 const editForm = reactive({ name: '', description: '' })
 const editSelectedTags = ref<string[]>([])
 const editTagSearch = ref('')
+const editTagInput = ref<HTMLInputElement | null>(null)
 const editTagFocused = ref(false)
 const editSuggestions = ref<string[]>([])
 const editAvailableTags = ref<string[]>([])
@@ -260,20 +259,11 @@ const openEdit = async () => {
     editLocation.value = parseMetaLocation(props.meta.metadata?.location, props.meta.country_code)
     editLocationPending.value = false
     editError.value = null
-    const raw = props.meta.tags
-    if (!raw) editSelectedTags.value = []
-    else if (Array.isArray(raw)) editSelectedTags.value = raw
-    else {
-        try {
-            const p = JSON.parse(raw)
-            editSelectedTags.value = Array.isArray(p) ? p : raw.split(',').map((t: string) => t.trim()).filter(Boolean)
-        } catch { editSelectedTags.value = raw.split(',').map((t: string) => t.trim()).filter(Boolean) }
-    }
-    if (props.meta.country_code) {
-        const { data } = await supabase.from('meta_tags').select('name').eq('country_code', props.meta.country_code.toUpperCase()).order('name')
-        editAvailableTags.value = (data ?? []).map((t: any) => t.name)
-        filterEditSuggestions()
-    }
+    editSelectedTags.value = primaryMetaTags(props.meta.tags)
+    editTagSearch.value = ''
+    const { data } = await supabase.from('meta_tags').select('name').order('name')
+    editAvailableTags.value = (data ?? []).map((t: any) => t.name).filter(isAllowedMetaTag)
+    filterEditSuggestions()
     isEditing.value = true
 }
 
@@ -285,12 +275,17 @@ const filterEditSuggestions = () => {
     editSuggestions.value = q ? base.filter(t => t.toLowerCase().includes(q)) : base.slice(0, 8)
 }
 const addEditTag = (tag: string) => {
-    if (!tag.trim() || editSelectedTags.value.includes(tag)) return
-    editSelectedTags.value = [...editSelectedTags.value, tag]
+    const value = normalizeMetaTag(tag)
+    if (!isAllowedMetaTag(value)) return
+    editSelectedTags.value = [value]
     editTagSearch.value = ''
     editSuggestions.value = []
 }
-const removeEditTag = (tag: string) => { editSelectedTags.value = editSelectedTags.value.filter(t => t !== tag) }
+const removeEditTag = (tag: string) => {
+    editSelectedTags.value = editSelectedTags.value.filter(t => t !== tag)
+    filterEditSuggestions()
+    nextTick(() => editTagInput.value?.focus())
+}
 const handleEditTagEnter = () => { if (editTagSearch.value.trim()) addEditTag(editTagSearch.value.trim()) }
 
 const onEditFileChange = (e: Event) => {
@@ -312,7 +307,7 @@ const resetEditImage = () => {
 }
 
 const submitEdit = async () => {
-    if (!canManage.value || !editForm.name || editSubmitting.value || editLocationPending.value) return
+    if (!canManage.value || !editForm.name || !hasSingleMetaTag(editSelectedTags.value) || editSubmitting.value || editLocationPending.value) return
     editSubmitting.value = true
     editError.value = null
     try {
@@ -335,14 +330,13 @@ const submitEdit = async () => {
         const { data, error } = await apiUpdateMeta(props.meta.id, {
             name: editForm.name,
             description: editForm.description,
-            tags: editSelectedTags.value,
+            tags: JSON.stringify(editSelectedTags.value),
             image_url: imageUrl,
             metadata: { ...props.meta.metadata, additional_image_urls: additional, location: editLocation.value },
             updated_by: authStore.user?.id,
         })
         if (error) throw error
         emit('updated', data as Meta)
-        toast.add({ title: 'Méta mise à jour', color: 'neutral' })
         isEditing.value = false
     } catch (err: any) {
         editError.value = mutationError(err, 'edit')
@@ -397,7 +391,7 @@ const onDeleteMeta = async () => {
         isDeleting.value = true
         const { error } = await apiDeleteMeta(props.meta.id)
         if (error) throw error
-        toast.add({ title: 'Méta supprimée', description: `${resolvedTitle.value} a été retirée.`, color: 'neutral' })
+        toast.add({ title: 'Meta deleted', color: 'neutral' })
         emit('deleted', props.meta.id)
         closeFocus()
     } catch (err: any) {
@@ -457,7 +451,7 @@ let previousFocus: HTMLElement | null = null
 const handleKeyDown = (event: KeyboardEvent) => {
     if (!isFocused.value) return
     if (event.key === 'Tab' && focusCard.value) {
-        const controls = focusCard.value.querySelectorAll<HTMLElement>('button:enabled, a[href], input:not([type=hidden]):enabled, textarea:enabled, select:enabled')
+        const controls = [...focusCard.value.querySelectorAll<HTMLElement>('button:enabled, a[href], input:not([type=hidden]):enabled, textarea:enabled, select:enabled')].filter(el => el.getClientRects().length > 0)
         const first = controls[0]
         const last = controls[controls.length - 1]
         if (document.activeElement === (event.shiftKey ? first : last)) {
@@ -792,6 +786,12 @@ const countryLink = computed(() => {
     font-size: 32px;
     font-weight: 700;
     line-height: 1.1;
+}
+
+.meta-country-link,
+.meta-card [aria-label="Meta tags"] button,
+.meta-focus-description [aria-label="Meta tags"] a {
+    cursor: pointer;
 }
 
 .meta-focus-description {

@@ -12,7 +12,7 @@
       </div>
     </div>
     <input ref="input" type="file" accept="image/*" multiple class="hidden" @change="onChange" />
-    <button type="button" class="w-full border border-dashed border-neutral-400 px-3 py-3 text-sm hover:border-black disabled:opacity-50 cursor-pointer"
+    <button type="button" class="w-full h-11 border border-dashed border-neutral-400 px-3 text-sm hover:border-black disabled:opacity-50 cursor-pointer"
       :disabled="modelValue.length >= MAX_EXTRA_PHOTOS" @click="input?.click()">+ Add photos</button>
     <p v-if="error" role="alert" class="text-xs text-neutral-700">{{ error }}</p>
   </div>

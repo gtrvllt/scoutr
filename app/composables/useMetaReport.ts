@@ -1,9 +1,9 @@
 import type { Meta } from '~/types/meta'
-import { fetchOutdatedCount, fetchOwnOutdatedReport, reportOutdatedMeta } from '~/lib/supabase.api'
+import { fetchOutdatedCount, fetchOwnMetaReport, reportMeta } from '~/lib/supabase.api'
 
 type Status = 'guest' | 'checking' | 'ready' | 'saving' | 'reported' | 'checkError' | 'saveError' | 'countError'
 
-export function useOutdatedReport(currentMeta: () => Meta | undefined, currentUser: () => string | undefined) {
+export function useMetaReport(currentMeta: () => Meta | undefined, currentUser: () => string | undefined) {
   const status = ref<Status>('guest')
   let revision = 0
 
@@ -17,7 +17,7 @@ export function useOutdatedReport(currentMeta: () => Meta | undefined, currentUs
     }
     status.value = 'checking'
     try {
-      const { data, error } = await fetchOwnOutdatedReport(meta.id, userId)
+      const { data, error } = await fetchOwnMetaReport(meta.id, userId)
       if (error) throw error
       if (request === revision) status.value = data ? 'reported' : 'ready'
     } catch {
@@ -28,7 +28,7 @@ export function useOutdatedReport(currentMeta: () => Meta | undefined, currentUs
   watch([currentMeta, currentUser], check, { immediate: true, flush: 'sync' })
   onScopeDispose(() => { revision++ })
 
-  async function submit() {
+  async function submit(reason: string, comment: string | null) {
     if (status.value === 'checkError') return check()
     const meta = currentMeta()
     if (!meta || !currentUser() || !['ready', 'saveError', 'countError'].includes(status.value)) return
@@ -37,7 +37,7 @@ export function useOutdatedReport(currentMeta: () => Meta | undefined, currentUs
     status.value = 'saving'
     try {
       if (!recorded) {
-        const { error } = await reportOutdatedMeta(meta.id)
+        const { error } = await reportMeta(meta.id, reason, comment)
         if (error && error.code !== '23505') throw error
         recorded = true
       }
