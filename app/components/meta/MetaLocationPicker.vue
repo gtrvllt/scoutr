@@ -12,7 +12,7 @@
       <p v-if="loading" class="text-xs text-neutral-600" role="status">Loading country map…</p>
       <p v-else-if="loadError" class="text-xs text-neutral-600" role="alert">{{ loadError }}</p>
       <template v-else-if="countryData && countryCode">
-        <div v-if="wide" class="flex flex-wrap gap-2" role="group" aria-label="Location type">
+        <div v-if="showTools" class="flex flex-wrap gap-2" role="group" aria-label="Location type">
           <button type="button" class="location-mode" :class="{ selected: mode === 'area' }" :aria-pressed="mode === 'area'" @click="switchMode('area')">Draw an area</button>
           <button type="button" class="location-mode" :class="{ selected: mode === 'point' }" :aria-pressed="mode === 'point'" @click="switchMode('point')">Point or circle</button>
           <button type="button" class="location-mode" :class="{ selected: mode === 'pencil' }" :aria-pressed="mode === 'pencil'" @click="switchMode('pencil')">Pencil</button>
@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { useAuthStore } from '~/stores/auth'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { MAX_LINES, MAX_AREA_VERTICES, MAX_RADIUS_KM, isGeoPosition, loadMetaCountryData, locationCountryCode, makeMetaArea, parseMetaLocation, pointInCountry, roundPosition, type CountryMapData, type GeoPosition, type MetaLocation } from '~/lib/metaLocation'
 
@@ -101,13 +102,15 @@ function adjustRadius(delta: number) {
   radiusKm.value = Math.max(0, Math.min(MAX_RADIUS_KM, radiusKm.value + delta))
 }
 type Mode = 'area' | 'point' | 'pencil'
+const auth = useAuthStore()
 const wide = ref(false)
+const showTools = computed(() => wide.value || auth.mobileAdvancedTools)
 const preferredMode = ref<Mode>(current.value?.point ? 'point' : 'area')
-const mode = computed(() => wide.value ? preferredMode.value : 'area')
+const mode = computed(() => showTools.value ? preferredMode.value : 'area')
 let media: MediaQueryList | undefined
 function syncWidth() {
   wide.value = !!media?.matches
-  if (!wide.value) switchMode('area')
+  if (!showTools.value) switchMode('area')
 }
 onMounted(() => {
   media = window.matchMedia('(min-width: 768px)')

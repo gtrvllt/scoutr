@@ -5,6 +5,24 @@
     <!-- RÈGLE RÉDACTION : entrées courtes et factuelles uniquement. Une ligne = une fonctionnalité. Pas de phrases longues, pas de mise en contexte. -->
     <div class="border-l border-black pl-5 flex flex-col gap-4 bg-white">
 
+      <!-- 30 December 2026 -->
+      <div class="gap-3 mt-2">
+        <h2 class="text-2xl font-bold">30 December 2026</h2>
+        <ul class="list-disc pl-6 mt-2 text-gray-700">
+          <li>Choose a unique username when you first sign in with Google.</li>
+          <li>Use the pencil icon in your account to edit your username.</li>
+          <li>See the author of community metas.</li>
+          <li>Add a short bio of up to 160 characters.</li>
+          <li>Select My metas in your account to see your contributions.</li>
+          <li>Add up to 10 photos to a meta.</li>
+          <li>Draw an area on the map to show where a clue appears.</li>
+          <li>Mark a point and adjust its radius with the slider.</li>
+          <li>Use Pencil to draw freehand lines on the map.</li>
+          <li>Turn on Advanced map tools on mobile in Settings to use points, circles and Pencil.</li>
+          <li>After answering in Scout, see the map if the meta has a location.</li>
+        </ul>
+      </div>
+
       <!-- 28 December 2026 -->
       <div class="gap-3 mt-2">
         <h2 class="text-2xl font-bold">28 December 2026</h2>

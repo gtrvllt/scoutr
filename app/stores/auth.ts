@@ -21,7 +21,24 @@ export const useAuthStore = defineStore('auth', () => {
   const editingUsername = ref(false)
   const hasUsername = computed(() => isLogged.value && profileStatus.value === 'ready' && !!username.value)
   const needsUsername = computed(() => isLogged.value && profileStatus.value === 'missing')
-  const isUsernameDialogOpen = computed(() => needsUsername.value || (editingUsername.value && hasUsername.value))
+  const bio = computed(() => {
+    const value = user.value?.user_metadata?.scoutr_bio
+    return typeof value === 'string' ? value : ''
+  })
+  const mobileAdvancedTools = computed(() => user.value?.user_metadata?.scoutr_mobile_advanced_tools === true)
+
+  async function savePreference(data: { scoutr_bio: string } | { scoutr_mobile_advanced_tools: boolean }) {
+    const uid = user.value?.id
+    if (!uid) return false
+    try {
+      const result = await supabase.auth.updateUser({ data })
+      if (result.error || result.data.user?.id !== uid || user.value?.id !== uid) return false
+      user.value = result.data.user
+      return true
+    } catch {
+      return false
+    }
+  }
 
   // Public handles only; no Google names, emails or private auth metadata.
   const publicAuthors = ref<Record<string, string | null>>({})
@@ -193,7 +210,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     user, loading, error, loginWithGoogle, logout, fetchUser, isLoginOpen, isLogged, setSessionUser,
-    username, profileStatus, profileError, savingUsername, hasUsername, needsUsername, editingUsername, isUsernameDialogOpen,
+    username, profileStatus, profileError, savingUsername, hasUsername, needsUsername, editingUsername, bio, mobileAdvancedTools, savePreference,
     startEditingUsername, stopEditingUsername, saveUsername, retryProfile, publicAuthors, loadPublicAuthor,
   }
 })

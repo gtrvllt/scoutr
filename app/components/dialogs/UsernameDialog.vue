@@ -1,7 +1,7 @@
 <template>
-    <UModal :open="authStore.isUsernameDialogOpen" :dismissible="canDismiss" :close="canDismiss"
-        :title="title" description="This name will appear publicly on the community metas you create. Your Google name and email stay private."
-        :ui="{ title: 'text-2xl font-bold', description: 'text-sm leading-relaxed text-neutral-700' }" @update:open="onOpenChange">
+    <UModal :open="authStore.needsUsername" :dismissible="false" :close="false"
+        title="Choose your username" description="This name will appear publicly on the community metas you create. Your Google name and email stay private."
+        :ui="{ title: 'text-2xl font-bold', description: 'text-sm leading-relaxed text-neutral-700' }">
         <template #body>
             <form class="space-y-5" @submit.prevent="save">
                 <div class="space-y-2">
@@ -18,10 +18,9 @@
                 </div>
                 <button type="submit" :disabled="authStore.savingUsername"
                     class="min-h-11 w-full border border-black bg-black px-4 py-3 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50">
-                    {{ authStore.savingUsername ? 'Saving…' : authStore.editingUsername ? 'Save changes' : 'Continue' }}
+                    {{ authStore.savingUsername ? 'Saving…' : 'Continue' }}
                 </button>
-                <button v-if="authStore.editingUsername" type="button" class="block min-h-11 mx-auto px-3 text-sm underline" :disabled="authStore.savingUsername" @click="authStore.stopEditingUsername()">Cancel</button>
-                <button v-else type="button" class="block min-h-11 mx-auto px-3 text-sm underline" :disabled="authStore.savingUsername" @click="authStore.logout()">Sign out</button>
+                <button type="button" class="block min-h-11 mx-auto px-3 text-sm underline" :disabled="authStore.savingUsername" @click="authStore.logout()">Sign out</button>
                 <p v-if="authStore.error" role="alert" class="text-sm">{{ authStore.error }}</p>
             </form>
         </template>
@@ -35,19 +34,13 @@ import { USERNAME_MAX_LENGTH, validateUsername } from '~/lib/username'
 const authStore = useAuthStore()
 const candidate = ref('')
 const submitted = ref(false)
-const title = computed(() => authStore.editingUsername ? 'Edit username' : 'Choose your username')
-const canDismiss = computed(() => authStore.editingUsername && !authStore.savingUsername)
 const shownError = computed(() => authStore.profileError || (submitted.value ? validateUsername(candidate.value) : null))
 
-watch(() => authStore.isUsernameDialogOpen, open => {
+watch(() => authStore.needsUsername, open => {
     if (!open) return
-    candidate.value = authStore.editingUsername ? authStore.username ?? '' : ''
+    candidate.value = ''
     submitted.value = false
 }, { immediate: true })
-
-function onOpenChange(open: boolean) {
-    if (!open && canDismiss.value) authStore.stopEditingUsername()
-}
 
 watch(candidate, () => {
     if (authStore.profileError) authStore.profileError = null

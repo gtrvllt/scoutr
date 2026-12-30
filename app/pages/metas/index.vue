@@ -105,7 +105,17 @@ watch(() => auth.isLogged, logged => {
 const supabase = useSupabaseClient()
 
 const showForm = ref(false)
-const onlyMyMetas = ref(false)
+const route = useRoute()
+const router = useRouter()
+const onlyMyMetas = computed({
+  get: () => auth.isLogged && route.query.mine === '1',
+  set(enabled: boolean) {
+    void router.replace({ query: { ...route.query, mine: enabled ? '1' : undefined } })
+  },
+})
+watch(onlyMyMetas, enabled => {
+  if (enabled) showForm.value = false
+})
 const countrySearch = ref('')
 const selectorOpen = ref(false)
 const selectedCountry = ref<{ code: string; name: string } | null>(null)

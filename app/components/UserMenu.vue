@@ -1,15 +1,73 @@
 <template>
     <div class="user-menu h-full ml-auto flex content-center">
-        <UDropdownMenu v-if="authStore.isLogged" :items="loggedItems"
-            :content="{ align: 'end', side: 'bottom', sideOffset: 0 }"
-            :ui="{ content: 'bg-white p-[12px] border-2 border-black' }">
+        <UPopover v-if="authStore.isLogged" v-model:open="open"
+            :content="{ align: 'end', side: 'bottom', sideOffset: 8, collisionPadding: 12 }"
+            :ui="{ content: 'account-panel bg-white rounded-none ring-0 border-0 shadow-xl' }">
             <UButton color="neutral" variant="ghost" class="h-full cursor-pointer px-3"
                 :aria-label="authStore.username ? `Open account menu for @${authStore.username}` : 'Open account menu'">
                 <template #leading>
                     <UIcon name="i-lucide-user" class="h-6 w-6" />
                 </template>
             </UButton>
-        </UDropdownMenu>
+            <template #content>
+                <div class="space-y-5 p-6 text-black">
+                    <template v-if="authStore.username">
+                        <form v-if="authStore.editingUsername" @submit.prevent="saveName" @keydown.esc.stop.prevent="cancelName">
+                            <div class="flex items-center gap-1">
+                                <input ref="nameField" v-model="candidate" aria-label="Username" autocomplete="username"
+                                    :maxlength="USERNAME_MAX_LENGTH" :disabled="authStore.savingUsername"
+                                    class="h-11 min-w-0 flex-1 border-b border-black text-lg font-semibold"
+                                    @input="authStore.profileError = null" />
+                                <button class="account-action" aria-label="Save username" :disabled="authStore.savingUsername">
+                                    <UIcon name="i-lucide-check" class="size-5" />
+                                </button>
+                                <button type="button" class="account-action" aria-label="Cancel" :disabled="authStore.savingUsername" @click="cancelName">
+                                    <UIcon name="i-lucide-x" class="size-5" />
+                                </button>
+                            </div>
+                            <p v-if="authStore.profileError" class="mt-2 text-sm" role="alert">{{ authStore.profileError }}</p>
+                        </form>
+                        <div v-else class="flex items-center justify-between gap-2">
+                            <strong class="min-w-0 text-xl [overflow-wrap:anywhere]">@{{ authStore.username }}</strong>
+                            <button ref="editButton" class="account-action group" aria-label="Edit username" @click="editName">
+                                <img :src="editIcon" class="size-5 group-hover:hidden" alt="" />
+                                <img :src="hoverEditIcon" class="hidden size-5 group-hover:block" alt="" />
+                            </button>
+                        </div>
+                        <form @submit.prevent="saveBio">
+                            <label class="block text-sm font-semibold">Bio
+                                <textarea v-model="bio" rows="3" maxlength="160" placeholder="A little about you…"
+                                    class="mt-2 block w-full resize-y border border-neutral-300 p-3 text-base font-normal focus:border-black"
+                                    :disabled="busy" />
+                            </label>
+                            <div class="mt-1 flex items-center justify-between text-xs text-neutral-600">
+                                <span>{{ bio.length }}/160</span>
+                                <button v-if="bio !== authStore.bio" :disabled="busy" class="bg-black px-4 py-2 text-sm text-white">Save bio</button>
+                            </div>
+                        </form>
+                        <NuxtLink to="/metas?mine=1" class="flex min-h-11 items-center justify-between border-y border-neutral-200 py-3 font-semibold" @click="open = false">
+                            My metas <UIcon name="i-lucide-arrow-right" class="size-5" />
+                        </NuxtLink>
+                        <div>
+                            <h2 class="mb-3 font-semibold">Settings</h2>
+                            <label class="flex cursor-pointer items-start gap-3 text-sm">
+                                <input type="checkbox" class="mt-0.5 size-5 shrink-0 accent-black" :checked="authStore.mobileAdvancedTools"
+                                    :disabled="busy" @change="toggleTools" />
+                                <span>Advanced map tools on mobile
+                                    <span class="mt-1 block text-xs text-neutral-600">Add points, circles and freehand lines on small screens.</span>
+                                </span>
+                            </label>
+                        </div>
+                        <p v-if="message" role="status" class="text-sm">{{ message }}</p>
+                    </template>
+                    <button v-else-if="authStore.profileStatus === 'error'" @click="authStore.retryProfile()">Retry account setup</button>
+                    <p v-else>Loading account…</p>
+                    <button class="flex min-h-11 items-center gap-2 text-sm" @click="authStore.logout()">
+                        <UIcon name="i-lucide-log-out" class="size-5" /> Logout
+                    </button>
+                </div>
+            </template>
+        </UPopover>
 
         <div v-else class="content-center">
             <UButton variant="ghost" class="h-full cursor-pointer" color="neutral" @click="openLogin" aria-label="Sign in">
@@ -22,8 +80,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { DropdownMenuItem } from '@nuxt/ui'
+import editIcon from '~/assets/icons/edit.svg'
+import hoverEditIcon from '~/assets/icons/editing.svg'
+import { USERNAME_MAX_LENGTH } from '~/lib/username'
 import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
@@ -32,24 +91,66 @@ const openLogin = () => {
     authStore.isLoginOpen = true
 }
 
-const loggedItems = computed<DropdownMenuItem[]>(() => {
-    const items: DropdownMenuItem[] = []
-    if (authStore.username) {
-        items.push({ label: `@${authStore.username}`, type: 'label' })
-        items.push({ label: 'Edit username', icon: 'i-lucide-pencil', onSelect: () => { authStore.startEditingUsername() } })
-    } else if (authStore.profileStatus === 'loading') {
-        items.push({ label: 'Loading account…', type: 'label' })
-    } else if (authStore.profileStatus === 'error') {
-        items.push({ label: 'Account setup unavailable', type: 'label' })
-        items.push({ label: 'Retry account setup', icon: 'i-lucide-refresh-cw', onSelect: () => { void authStore.retryProfile() } })
-    }
-    items.push({ label: 'Logout', icon: 'i-lucide-log-out', onSelect: () => { void authStore.logout() } })
-    return items
+const open = ref(false)
+const candidate = ref('')
+const bio = ref('')
+const busy = ref(false)
+const message = ref('')
+const nameField = useTemplateRef<HTMLInputElement>('nameField')
+const editButton = useTemplateRef<HTMLButtonElement>('editButton')
+
+watch(open, visible => {
+    message.value = ''
+    if (visible) bio.value = authStore.bio
+    else if (authStore.editingUsername) authStore.stopEditingUsername()
 })
+watch(() => authStore.user?.id, () => { open.value = false })
+
+async function editName() {
+    candidate.value = authStore.username ?? ''
+    authStore.startEditingUsername()
+    await nextTick()
+    nameField.value?.select()
+}
+async function cancelName() {
+    authStore.stopEditingUsername()
+    await nextTick()
+    editButton.value?.focus()
+}
+async function saveName() {
+    const saved = await authStore.saveUsername(candidate.value)
+    if (saved || !open.value) await cancelName()
+}
+async function persist(data: Parameters<typeof authStore.savePreference>[0]) {
+    busy.value = true
+    message.value = 'Saving…'
+    const saved = await authStore.savePreference(data)
+    message.value = saved ? 'Saved' : 'Could not save changes. Please try again.'
+    busy.value = false
+}
+function saveBio() {
+    return persist({ scoutr_bio: bio.value })
+}
+async function toggleTools(event: Event) {
+    const checkbox = event.target as HTMLInputElement
+    await persist({ scoutr_mobile_advanced_tools: checkbox.checked })
+    checkbox.checked = authStore.mobileAdvancedTools
+}
 </script>
 
 <style scoped>
-.user-menu {
-    height: 100% !important;
+.user-menu { height: 100% !important; }
+:global(.account-panel) {
+    width: min(360px, calc(100vw - 24px));
+    max-height: min(85dvh, var(--reka-popover-content-available-height, 85dvh));
+    overflow-y: auto;
+}
+.account-action {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
 }
 </style>
