@@ -124,7 +124,7 @@
         </li>
       </ul>
       <div>
-        <h3 class="mt-8 mb-2 text-xl font-semibold">Scoutr approved metas · Mapillary / Wikimedia Commons</h3>
+        <h3 class="mt-8 mb-2 text-xl font-semibold">Scoutr approved metas · Image credits</h3>
         <ul class="divide-y divide-neutral-200">
           <li v-for="photo in metaPhotos" :id="photo.id" :key="photo.id"
             class="scroll-mt-24 py-4 target:border-l-2 target:border-black target:pl-4">
@@ -141,10 +141,24 @@
 <script setup lang="ts">
 import { countries } from '~/data/countries'
 import metaCredits from '~/data/metaCredits.json'
+import { useSupabaseClient } from '~/lib/supabase.client'
+import { readMetaCredit, type MetaCredit } from '~/lib/metaCredit'
+import type { Meta } from '~/types/meta'
 
 const countryPhotos = countries.filter(country => country.unsplashId || country.credit)
   .sort((a, b) => a.name.localeCompare(b.name, 'en'))
-const metaPhotos = metaCredits.map(photo => ({
-  ...photo, id: `meta-${photo.id}`, author: `${photo.author} (${photo.date})`,
-}))
+const supabase = useSupabaseClient()
+const { data: liveCredits } = await useAsyncData('scoutr-image-credits', async () => {
+  const result = await supabase.from('metas').select('id,name,scoutr,metadata').eq('scoutr', true)
+  if (result.error) return []
+  return (result.data as Pick<Meta, 'id' | 'name' | 'scoutr' | 'metadata'>[])
+    .map(readMetaCredit).filter((credit): credit is MetaCredit => credit !== null)
+}, { default: () => [] })
+const metaPhotos = computed(() => {
+  const combined = new Map<string, MetaCredit>(metaCredits.map(photo => [photo.id, photo]))
+  for (const photo of liveCredits.value || []) combined.set(photo.id, photo)
+  return [...combined.values()].map(photo => ({
+    ...photo, id: `meta-${photo.id}`, author: photo.date ? `${photo.author} (${photo.date})` : photo.author,
+  }))
+})
 </script>

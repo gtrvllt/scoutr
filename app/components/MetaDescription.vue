@@ -10,11 +10,12 @@
 <script setup lang="ts">
 import type { Meta } from '~/types/meta'
 import credits from '~/data/metaCredits.json'
+import { readMetaCredit } from '~/lib/metaCredit'
 
 const props = defineProps<{ meta: Meta }>()
-const credited = computed(() => props.meta.scoutr && credits.some(item => item.id === props.meta.id))
+const credited = computed(() => props.meta.scoutr && (Boolean(readMetaCredit(props.meta)) || credits.some(item => item.id === props.meta.id)))
 const description = computed(() => {
   const text = props.meta.description ?? ''
-  return credited.value ? text.split('\n\nPhoto: ')[0] : text
+  return credited.value ? text.split('\n\nPhoto: ')[0]?.trimEnd() : text
 })
 </script>
