@@ -3,7 +3,7 @@
     <h1 class="text-3xl font-bold mb-4 text-gray-900">Newsletter</h1>
     <p class="mb-8">New features and fixes in Scoutr.</p>
     <div class="border-l border-black pl-5 flex flex-col gap-7 bg-white">
-      <section v-for="release in releases" :key="release.date">
+      <section v-for="release in releases" :key="release.version ?? release.date">
         <h2 class="text-2xl font-bold mb-3"><template v-if="release.version">v{{ release.version }} · </template>{{ release.date }}</h2>
         <div class="space-y-3">
           <div v-for="group in release.groups" :key="group.title">
@@ -32,6 +32,19 @@ type Release = {
 }
 
 const releases: Release[] = [
+  {
+    date: '30 December 2026',
+    version: '1.0.1',
+    groups: [
+      {
+        title: 'Updated meta location tools',
+        details: [
+          'Choose one location per meta: an area, a freehand drawing or a point with an optional radius.',
+          'Switching tools clears the current annotation. Changes take effect when you save the meta.',
+        ],
+      },
+    ],
+  },
   {
     date: '30 December 2026',
     version: '1.0.0',

@@ -16,7 +16,10 @@
           <button type="button" class="location-mode" :class="{ selected: mode === 'pencil' }" :aria-pressed="mode === 'pencil'" @click="switchMode('pencil')">Pencil</button>
         </div>
         <p class="text-xs leading-relaxed text-neutral-600">
-          {{ mode === 'pencil' ? 'Drag to draw a line. Release to finish. Switch to Draw an area to pan.' : mode === 'area' ? 'Click 3 or more points inside the country to outline where this clue can be found. Drag to move the map.' : 'Click the map or enter decimal coordinates below. Drag to move the map.' }}
+          {{ mode === 'pencil' ? 'Drag to draw a line. Release to finish. Use Undo to remove the last line.' : mode === 'area' ? 'Click 3 or more points inside the country to outline where this clue can be found. Drag to move the map.' : 'Click the map or enter decimal coordinates below. Drag to move the map.' }}
+        </p>
+        <p v-if="showTools && (current || draft.length)" class="text-xs font-medium">
+          Switching tools clears the current location.
         </p>
         <MetaLocationMap :country-code="countryCode.toUpperCase()" :data="countryData" :location="current" :draft="mode === 'area' ? draft : []"
           editable :pencil="mode === 'pencil'" @draw="addLine" @choose="choosePosition" @outside="locationError = 'Choose a location inside the selected country.'" />
@@ -85,7 +88,7 @@ const radiusKm = computed({
     const point = { ...location.point }
     if (value) point.radiusKm = value
     else delete point.radiusKm
-    emit('update:modelValue', { ...location, point })
+    emit('update:modelValue', { countryCode: location.countryCode, point })
   },
 })
 // Cubic travel gives small radii more space while keeping every kilometre reachable.
@@ -103,12 +106,11 @@ type Mode = 'area' | 'point' | 'pencil'
 const auth = useAuthStore()
 const wide = ref(false)
 const showTools = computed(() => wide.value || auth.mobileAdvancedTools)
-const preferredMode = ref<Mode>(current.value?.point ? 'point' : 'area')
+const preferredMode = ref<Mode>(current.value?.point ? 'point' : current.value?.lines ? 'pencil' : 'area')
 const mode = computed(() => showTools.value ? preferredMode.value : 'area')
 let media: MediaQueryList | undefined
 function syncWidth() {
   wide.value = !!media?.matches
-  if (!showTools.value) switchMode('area')
 }
 onMounted(() => {
   media = window.matchMedia('(min-width: 768px)')
@@ -167,7 +169,7 @@ watch(() => current.value?.point?.coordinates.join(','), () => {
 
 function switchMode(value: Mode) {
   if (preferredMode.value === value) return
-  discardDraft()
+  clearLocation()
   preferredMode.value = value
 }
 function addLine(line: GeoPosition[]) {
@@ -179,7 +181,7 @@ function addLine(line: GeoPosition[]) {
     return
   }
   locationError.value = ''
-  emit('update:modelValue', { ...current.value, countryCode, lines: [...lines, line] })
+  emit('update:modelValue', { countryCode, lines: [...lines, line] })
 }
 function undoLine() {
   if (!current.value?.lines) return
@@ -194,11 +196,13 @@ function choosePosition(position: GeoPosition) {
   }
   locationError.value = ''
   if (mode.value === 'point') {
-    emit('update:modelValue', { ...current.value, countryCode: code, point: { ...current.value?.point, type: 'Point', coordinates: roundPosition(position) } })
+    emit('update:modelValue', { countryCode: code, point: { ...current.value?.point, type: 'Point', coordinates: roundPosition(position) } })
   } else {
     if (draft.value.length >= MAX_AREA_VERTICES) { locationError.value = `A region can contain at most ${MAX_AREA_VERTICES} points.`; return }
     const rounded = roundPosition(position)
     if (draft.value.some(p => p[0] === rounded[0] && p[1] === rounded[1])) { locationError.value = 'This point is already in your outline.'; return }
+    if (!draft.value.length && (current.value?.point || current.value?.lines)) emit('update:modelValue', null)
+    preferredMode.value = 'area'
     draft.value = [...draft.value, rounded]
   }
 }
@@ -215,7 +219,7 @@ function finishArea() {
   if (!code || !countryData.value || !area || !draft.value.every(p => pointInCountry(p, countryData.value!))) {
     locationError.value = 'Draw a valid area using at least three distinct points, without crossing its edges.'; return
   }
-  emit('update:modelValue', { ...current.value, countryCode: code, area })
+  emit('update:modelValue', { countryCode: code, area })
   discardDraft()
 }
 function inputPosition(lng: number | string, lat: number | string): GeoPosition | null {
