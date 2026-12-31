@@ -202,7 +202,10 @@
           <button type="button" class="min-h-11 min-w-11 justify-self-start cursor-pointer hover:underline" aria-label="Quit quiz" @click="quitQuiz">
             <span class="hidden sm:inline">← Quit quiz</span><span class="sm:hidden">← Quit</span>
           </button>
-          <h1 class="font-bold text-center">Guess the country !</h1>
+          <h1 class="quiz-question-title font-bold text-center">
+            <span>Scout the meta</span>
+            <span v-if="currentTag" class="quiz-question-tag"><span aria-hidden="true">///</span> {{ currentTag }}</span>
+          </h1>
           <span class="justify-self-end tabular-nums">{{ currentIndex + 1 }}/{{ totalQuestions }}</span>
         </header>
 
@@ -231,20 +234,22 @@
                     <UIcon name="i-heroicons-photo" class="w-16 h-16" />
                     <span class="text-sm">Image not available</span>
                   </div>
-                  <button
-                    v-if="currentQuestion?.meta.image_url"
-                    type="button" aria-label="Fullscreen"
-                    class="absolute top-2 right-2 grid size-11 place-items-center bg-white hover:ring-2 hover:ring-black cursor-pointer"
-                    @mousedown.stop @click.stop="fullscreenOpen = true"
-                  >
-                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.25"><path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" /></svg>
-                  </button>
-                  <!-- Reset zoom -->
-                  <button
-                    v-if="inlineScale !== 1"
-                    class="absolute top-3 left-1/2 -translate-x-1/2 bg-black/70 text-white text-xs px-3 py-1 z-10"
-                    @click.stop="inlineReset"
-                   style="min-height:44px">Reset zoom</button>
+                  <div class="absolute top-2 right-2 flex items-center gap-2 z-10">
+                    <button
+                      v-if="inlineScale !== 1"
+                      type="button"
+                      class="min-h-11 bg-black/70 text-white text-xs px-3 py-1 hover:bg-black cursor-pointer"
+                      @click.stop="inlineReset"
+                    >Reset zoom</button>
+                    <button
+                      v-if="currentQuestion?.meta.image_url"
+                      type="button" aria-label="Fullscreen"
+                      class="grid size-11 place-items-center bg-white hover:ring-2 hover:ring-black cursor-pointer"
+                      @mousedown.stop @click.stop="fullscreenOpen = true"
+                    >
+                      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.25"><path d="M14 4h6v6m0-6-6 6M10 20H4v-6m0 6 6-6" /></svg>
+                    </button>
+                  </div>
                   <details
                     v-if="answerLocation"
                     open
@@ -263,9 +268,10 @@
 
                 <div ref="quizControls" class="quiz-controls relative isolate flex flex-col shrink-0">
                   <div class="quiz-caption flex items-center justify-between gap-2 text-sm">
-                    <div v-if="answered" class="flex min-w-0 items-center gap-3">
-                      <strong class="quiz-meta-title truncate">{{ currentQuestion?.meta.name || currentQuestion?.meta.title }}</strong>
-                      <span v-if="currentQuestion?.meta.scoutr === true" class="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
+                    <div class="flex min-w-0 items-center gap-2 sm:gap-3">
+                      <span v-if="fullscreenOpen && currentTag" class="shrink-0 text-sm font-bold uppercase tracking-wider"><span aria-hidden="true">///</span> {{ currentTag }}</span>
+                      <strong v-if="answered" class="quiz-meta-title truncate">{{ currentQuestion?.meta.name || currentQuestion?.meta.title }}</strong>
+                      <span v-if="answered && currentQuestion?.meta.scoutr === true" class="flex shrink-0 items-center gap-1.5 text-xs font-semibold">
                         <img src="/favicon.svg" alt="" class="size-4 brightness-0" :class="{ invert: fullscreenOpen }" />
                         Scoutr Approved
                       </span>
@@ -392,6 +398,7 @@ import { onBeforeRouteLeave } from 'vue-router'
 import MetaLocationView from '~/components/meta/MetaLocationView.vue'
 import { parseMetaLocation } from '~/lib/metaLocation'
 import { isQuizMeta } from '~/lib/quizEligibility'
+import { primaryMetaTags } from '~/lib/metaTag'
 import { pickQuizDistractors } from '~/lib/quizDistractors'
 import { countries } from '~/data/countries'
 import { useAuthStore } from '~/stores/auth'
@@ -545,6 +552,7 @@ const availableTags = computed(() => {
 })
 
 const currentQuestion = computed<QuizQuestion | undefined>(() => questions.value[currentIndex.value])
+const currentTag = computed(() => primaryMetaTags(currentQuestion.value?.meta.tags)[0])
 const answerLocation = computed(() => {
   const question = currentQuestion.value
   return answered.value && question
@@ -734,6 +742,22 @@ async function restartSameConfig() {
   font-size: clamp(13px, 1.15vw, 18px);
 }
 .quiz-heading h1 { font-size: clamp(18px, 2.15vw, 34px); }
+.quiz-question-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: .6em;
+  row-gap: 2px;
+  min-width: 0;
+  line-height: 1.15;
+}
+.quiz-question-tag {
+  font-size: .82em;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
 .quiz-column { width: min(66%, 1120px); }
 .quiz-choices {
   gap: clamp(8px, 1.6vh, 20px);
@@ -770,7 +794,7 @@ async function restartSameConfig() {
 .quiz-choices button:disabled { opacity: 1; }
 @media (max-width: 760px) {
   .quiz-play { padding-top: 6px; --bottom-gap: 8px; --feedback-extra: 0px; }
-  .quiz-heading { margin-bottom: 6px; }
+  .quiz-heading { margin-bottom: 6px; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
   .quiz-choices button { padding-inline: 20px; gap: 4px; }
   .quiz-choices button span:first-child { font-size: 16px; }
 }

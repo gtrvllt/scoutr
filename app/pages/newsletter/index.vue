@@ -34,6 +34,19 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.1.4',
+    groups: [
+      {
+        title: 'Updated UI and wording of quizz',
+        details: [
+          'The meta tag is now displayed next to the question title.',
+          'Reset zoom sits next to the fullscreen button.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.1.3',
     groups: [
       {
