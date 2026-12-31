@@ -4,8 +4,8 @@ import { pickQuizDistractors } from '../app/lib/quizDistractors.ts'
 import geography from '../app/data/countryNeighbors.json' with { type: 'json' }
 
 const codes = countries.map(entry => entry.code).sort()
-assert.equal(codes.length, 102)
-for (const [child, parent] of [['RE', 'FR'], ['US-HI', 'US'], ['ES-CN', 'ES'], ['PT-20', 'PT'], ['PT-30', 'PT']]) {
+assert.equal(codes.length, 119)
+for (const {code: child, parentCode: parent} of countries.filter(country => country.parentCode)) {
   assert.equal(isDistinctAnswer(child, parent), false)
   assert.equal(isDistinctAnswer(parent, child), false)
 }
@@ -16,8 +16,8 @@ for (const code of codes) {
   for (const neighbor of borders.filter(c => codes.includes(c))) {
     assert.ok(geography[neighbor].borders.includes(code), `${code}/${neighbor}: asymmetric land border`)
   }
-  const direct = new Set(borders.filter(c => codes.includes(c)))
-  const second = new Set(codes.filter(c => c !== code && !direct.has(c) &&
+  const direct = new Set(borders.filter(c => codes.includes(c) && isDistinctAnswer(code, c)))
+  const second = new Set(codes.filter(c => isDistinctAnswer(code, c) && !direct.has(c) &&
     geography[c].borders.some(border => borders.includes(border))))
   for (let run = 0; run < 50; run++) {
     const choices = pickQuizDistractors(code, codes.filter(option => isDistinctAnswer(code, option)))

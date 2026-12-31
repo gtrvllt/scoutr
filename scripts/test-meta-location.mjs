@@ -12,8 +12,8 @@ for (const radiusKm of [-1, 251, '5', NaN]) {
 }
 
 const data = JSON.parse(await readFile(new URL('../public/data/meta-location-countries.json', import.meta.url), 'utf8'))
-assert.equal(Object.keys(data).length, 102)
-for (const [id, parent, coordinates] of [['RE', 'FR', [55.5, -21.1]], ['US-HI', 'US', [-155.55, 19.6]], ['ES-CN', 'ES', [-16.54, 28.27]], ['PT-20', 'PT', [-25.67, 37.76]], ['PT-30', 'PT', [-16.91, 32.67]]]) {
+assert.equal(Object.keys(data).length, 119)
+for (const [id, parent, coordinates] of [['RE', 'FR', [55.5, -21.1]], ['US-HI', 'US', [-155.55, 19.6]], ['ES-CN', 'ES', [-16.54, 28.27]], ['PT-20', 'PT', [-25.67, 37.76]], ['PT-30', 'PT', [-16.91, 32.67]], ['MQ','FR',[-61.0,14.65]], ['GP','FR',[-61.7,16.15]], ['GF','FR',[-53.1,4.1]]]) {
   assert.ok(pointInCountry(coordinates, data[id]))
   assert.ok(!pointInCountry(coordinates, data[parent]))
   const location = { countryCode: id, point: { type: 'Point', coordinates } }
@@ -65,4 +65,4 @@ assert.equal(parseMetaLocation({countryCode:'FR',area:{type:'Polygon',coordinate
 assert.equal(parseMetaLocation({countryCode:'FR',point:{type:'Point',coordinates:[999,0]}},'FR'),null)
 assert.equal(parseMetaLocation({countryCode:'FR'},'FR'),null)
 assert.ok(!locationInCountry({countryCode:'FR',point:{type:'Point',coordinates:[-0.1276,51.5072]}},data.FR))
-console.log('102 destination projections, boundary checks, metadata validation and regional polygon tests passed.')
+console.log('119 destination projections, boundary checks, metadata validation and regional polygon tests passed.')

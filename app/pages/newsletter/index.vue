@@ -34,6 +34,20 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.5.0',
+    groups: [
+      {
+        title: 'Added island and overseas destinations',
+        details: [
+          'Explore 17 additional destinations, including Christmas Island, Isle of Man, Curaçao, Guam, the Faroe Islands and Martinique.',
+          'Discover dedicated country pages with local photos and create metas for each destination.',
+          'Existing metas are now accessible from their own destination pages.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.4.0',
     groups: [
       {

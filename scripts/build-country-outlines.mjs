@@ -40,7 +40,7 @@ const destinations = JSON.parse(await readFile(new URL('../public/data/meta-loca
 // The old 110m US outline also contained Hawaii. Keep a legible mainland watermark.
 paths.US = outline(destinations.US.polygons.map(poly => poly[0]).filter(ring =>
   ring[0][0] > -126 && ring[0][0] < -66 && ring[0][1] > 24 && ring[0][1] < 50), 'US')
-for (const id of ['RE', 'US-HI', 'ES', 'PT', 'ES-CN', 'PT-20', 'PT-30']) {
+for (const id of ['RE', 'US-HI', 'ES', 'PT', 'ES-CN', 'PT-20', 'PT-30', 'AS', 'BM', 'CC', 'CW', 'CX', 'FO', 'GU', 'IM', 'JE', 'MP', 'PR', 'VI', 'MQ', 'GP', 'GF', 'HK', 'MO']) {
   paths[id] = outline(destinations[id].polygons.map(poly => poly[0]), id)
 }
 await writeFile(output, JSON.stringify(paths, null, 2) + '\n')

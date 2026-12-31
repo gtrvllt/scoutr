@@ -36,6 +36,16 @@ for (const [id, name, coordinates] of [
   ['PT-20', 'Angra do Heroísmo', [-27.217, 38.655]],
   ['PT-20', 'Horta', [-28.626, 38.535]],
 ]) if (!output[id].places.some(place => place.name === name)) output[id].places.push({ name, coordinates, rank: 8, capital: false })
+// Reuse the map-unit polygons for separately represented overseas destinations,
+// including those absent from the admin-0 sovereign country dataset.
+const dedicatedUnits = [["AS", "Pago Pago", [-170.702, -14.278]], ["BM", "Hamilton", [-64.78, 32.294]], ["CC", "West Island", [96.831, -12.188]], ["CW", "Willemstad", [-68.933, 12.109]], ["CX", "Flying Fish Cove", [105.677, -10.425]], ["FO", "Tórshavn", [-6.771, 62.011]], ["GU", "Hagåtña", [144.75, 13.475]], ["IM", "Douglas", [-4.481, 54.152]], ["JE", "Saint Helier", [-2.107, 49.187]], ["MP", "Saipan", [145.75, 15.18]], ["PR", "San Juan", [-66.105, 18.453]], ["VI", "Charlotte Amalie", [-64.93, 18.341]], ["MQ", "Fort-de-France", [-61.07, 14.61]], ["GP", "Basse-Terre", [-61.73, 15.996]], ["GF", "Cayenne", [-52.324, 4.938]], ["HK", "Hong Kong", [114.169, 22.319]], ["MO", "Macau", [113.54, 22.198]]]
+const globe = JSON.parse(await readFile(new URL('../public/data/home-globe.geojson', import.meta.url), 'utf8'))
+for (const [id, name, capital] of dedicatedUnits) {
+  const features = globe.features.filter(feature => feature.properties.iso_a2 === id)
+  if (!features.length) throw new Error(`Missing map unit for ${id}`)
+  output[id].polygons = features.flatMap(({ geometry }) => geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates)
+  if (!output[id].places.length) output[id].places.push({ name, coordinates: capital, rank: 10, capital: true })
+}
 for (const [code, country] of Object.entries(output)) {
   if (!country.polygons.length) throw new Error(`Missing geometry for ${code}`)
   country.places.sort((a, b) => Number(b.capital) - Number(a.capital) || b.rank - a.rank || a.name.localeCompare(b.name))

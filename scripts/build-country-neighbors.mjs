@@ -22,7 +22,7 @@ BW NA ZA ZM ZW
 CA GL US
 CH AT DE FR IT LI
 CL AR BO PE
-CN AF BT IN KG KP KZ LA MM MN NP PK RU TJ VN
+CN AF BT HK IN KG KP KZ LA MM MN MO NP PK RU TJ VN
 CO BR EC PA PE VE
 CR NI PA
 CY
@@ -107,6 +107,23 @@ UY AR BR
 VN CN KH LA
 ZA BW LS MZ NA SZ ZW
 ZW BW MZ ZA ZM
+AS
+BM
+CC
+CW
+CX
+FO
+GU
+IM
+JE
+MP
+PR
+VI
+MQ
+GP
+GF BR SR
+HK CN
+MO CN
 `
 const borders = Object.fromEntries(bordersText.trim().split('\n').map(line => {
   const [code, ...neighbors] = line.trim().split(/\s+/)
