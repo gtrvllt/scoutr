@@ -42,13 +42,14 @@
               class="w-full border-2 border-black px-4 py-2 text-sm focus:outline-none bg-white"
               :class="selectedCountry ? 'pl-8 pr-10' : 'pr-10'"
               @focus="selectorOpen = true"
-              @blur="onBlur"
-              @input="selectedCountry = null"
+              @blur="selectorOpen = false"
+              @click="selectorOpen = true"
+              @input="selectedCountry = null; selectorOpen = true"
             />
             <div v-if="selectedCountry" class="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
               <span class="text-lg pointer-events-none">{{ countryFlag(selectedCountry.code) }}</span>
             </div>
-            <button v-if="selectedCountry" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-black text-3xl leading-none" aria-label="Clear country" @click="clearCountry">&times;</button>
+            <button v-if="selectedCountry" type="button" class="absolute left-3 top-1/2 -translate-y-1/2 text-black text-3xl leading-none" aria-label="Clear country" @pointerdown.prevent @click="clearCountry">&times;</button>
             <span v-else-if="!countrySearch" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-300 pointer-events-none text-xs">▾</span>
           </div>
           <ul v-if="selectorOpen && filteredCountries.length"
@@ -151,15 +152,11 @@ const selectCountry = (c: { code: string; name: string }) => {
   selectorOpen.value = false
 }
 
-const onBlur = () => setTimeout(() => { selectorOpen.value = false }, 150)
-
 const clearCountry = () => {
   selectedCountry.value = null
   countrySearch.value = ''
   selectorOpen.value = true
 }
-
-
 
 const onMetaAdded = () => {
   list.value?.refresh()
