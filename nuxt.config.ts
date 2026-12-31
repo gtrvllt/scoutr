@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineNuxtConfig({
   css: [
     '~/assets/css/main.css',
-    'mapbox-gl/dist/mapbox-gl.css',
+    'maplibre-gl/dist/maplibre-gl.css',
   ],
 
   components: [
@@ -37,7 +37,6 @@ export default defineNuxtConfig({
     public: {
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL || '',
       supabaseAnonKey: process.env.NUXT_PUBLIC_SUPABASE_ANON_KEY || '',
-      mapboxToken: process.env.NUXT_PUBLIC_MAPBOX_TOKEN || '',
     },
     supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   },

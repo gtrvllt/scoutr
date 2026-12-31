@@ -53,14 +53,7 @@ onMounted(async () => {
     })
     tickerResize.observe(track)
   }
-  const config = useRuntimeConfig()
-  const token = config.public.mapboxToken as string | undefined
-
-  const mapboxgl = (await import('mapbox-gl')).default
-  if (!token) {
-    console.error('MAPBOX_TOKEN missing. Set NUXT_PUBLIC_MAPBOX_TOKEN in .env')
-  }
-  mapboxgl.accessToken = token || ''
+  const { Map: GlobeMap } = await import('maplibre-gl')
 
   try {
     countries.value = await fetchCountries()
@@ -70,7 +63,7 @@ onMounted(async () => {
 
   let geojsonData: FeatureCollection | null = null
   try {
-    const res = await fetch('https://raw.githubusercontent.com/datasets/geo-boundaries-world-110m/master/countries.geojson')
+    const res = await fetch('/data/home-globe.geojson')
     const data = (await res.json()) as FeatureCollection & { features: Array<any> }
     if (countries.value.length > 0) {
       data.features.forEach((feature: any) => {
@@ -86,40 +79,42 @@ onMounted(async () => {
     console.error('Erreur lors de la récupération des données GeoJSON :', e)
   }
 
-  if (!geojsonData || !mapContainerRef.value) return
+  if (!mapContainerRef.value) return
+  if (!geojsonData) {
+    isLoading.value = false
+    countryListStore.setIsCountryListOpen(true)
+    return
+  }
 
-  const map = new (mapboxgl as any).Map({
+  const map = new GlobeMap({
     container: mapContainerRef.value,
     style: {
       version: 8,
+      projection: { type: 'globe' },
       sources: {},
       layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e8eded' } }],
     },
-    projection: { name: 'globe' },
     center: [0, 20],
     zoom: 1.8,
     renderWorldCopies: false,
     minZoom: -2,
     maxZoom: 5,
     cooperativeGestures: true,
-    attributionControl: true,
-    localIdeographFontFamily: 'sans-serif',
+    attributionControl: { compact: true },
+    fadeDuration: 0,
   })
 
   mapRef = map
 
   map.on('load', () => {
     isLoading.value = false
-    map.setFog({ range: [10, 20], color: '#e8eded', 'high-color': '#fbfefe', 'space-color': '#fbfefe', 'horizon-blend': 0.015, 'star-intensity': 0 })
-    ;(map as any).setPrefetchZoomDelta?.(0)
-
     map.scrollZoom.enable()
     map.doubleClickZoom.enable()
     map.boxZoom.enable()
     map.keyboard.enable()
     map.dragRotate.disable()
     map.touchZoomRotate.enable()
-    ;(map.touchZoomRotate as any).disableRotation?.()
+    map.touchZoomRotate.disableRotation()
 
     map.addSource('countries', {
       type: 'geojson',
@@ -165,7 +160,9 @@ onMounted(async () => {
       const { clientWidth: width, clientHeight: height } = frame
       const padding = width < 760 ? 42 : 32
       const diameter = Math.max(100, Math.min(width, height) - padding * 2)
-      map.jumpTo({ center: [0, 20], zoom: Math.min(3, Math.log2(diameter * Math.PI / 512)) })
+      // Compensate for MapLibre’s perspective at the initial latitude.
+      const zoom = Math.log2(diameter * Math.PI / 512) + (width < 760 ? 0.1 : 0.3)
+      map.jumpTo({ center: [0, 20], zoom: Math.min(3, zoom) })
     }
     fitWorld()
     map.on('resize', fitWorld)
