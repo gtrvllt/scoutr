@@ -22,6 +22,7 @@
 </template>
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+import type { Point } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import { useRouter } from 'vue-router'
 import { fetchCountries } from '~/composables/useCountries'
@@ -53,7 +54,7 @@ onMounted(async () => {
     })
     tickerResize.observe(track)
   }
-  const { Map: GlobeMap } = await import('maplibre-gl')
+  const { Map: GlobeMap, NavigationControl } = await import('maplibre-gl')
 
   try {
     countries.value = await fetchCountries()
@@ -98,13 +99,14 @@ onMounted(async () => {
     zoom: 1.8,
     renderWorldCopies: false,
     minZoom: -2,
-    maxZoom: 5,
+    maxZoom: 10,
     cooperativeGestures: true,
     attributionControl: { compact: true },
     fadeDuration: 0,
   })
 
   mapRef = map
+  map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
 
   map.on('load', () => {
     isLoading.value = false
@@ -165,7 +167,18 @@ onMounted(async () => {
       map.jumpTo({ center: [0, 20], zoom: Math.min(3, zoom) })
     }
     fitWorld()
-    map.on('resize', fitWorld)
+    // Mobile browser chrome can resize the viewport during a gesture.
+    let initialZoom = map.getZoom()
+    let exploring = false
+    map.on('movestart', event => {
+      if (event.originalEvent || map.getZoom() !== initialZoom) exploring = true
+    })
+    map.on('resize', () => {
+      if (!exploring && map.getZoom() === initialZoom) {
+        fitWorld()
+        initialZoom = map.getZoom()
+      }
+    })
 
     const setHoveredCountry = (feature: any = null) => {
       const id = feature?.id ?? null
@@ -181,15 +194,45 @@ onMounted(async () => {
       map.getCanvas().style.cursor = feature ? 'pointer' : ''
     }
 
-    // Query the base fill directly on map motion; the highlight never intercepts the hit test.
-    map.on('mousemove', (e: any) => {
-      setHoveredCountry(map.queryRenderedFeatures(e.point, { layers: ['countries-fill'] })[0])
-    })
+    const countryAt = (point: Point, radius: number) => {
+      const options = { layers: ['countries-fill'] }
+      // A direct hit always wins, including near a border.
+      const direct = map.queryRenderedFeatures(point, options)[0]
+      if (direct) return direct
+
+      // Over water, compare nearby coastlines in screen pixels, independent of zoom.
+      const { x, y } = point
+      const nearby = map.queryRenderedFeatures([
+        [x - radius, y - radius], [x + radius, y + radius],
+      ], options)
+      let closest: typeof direct
+      let distance = radius
+      for (const feature of nearby) {
+        if (!feature.properties?.iso_a2) continue
+        const geometry = feature.geometry
+        const polygons = geometry.type === 'MultiPolygon' ? geometry.coordinates
+          : geometry.type === 'Polygon' ? [geometry.coordinates] : []
+        for (const polygon of polygons) {
+          for (const vertex of polygon[0] ?? []) {
+            const d = point.dist(map.project([vertex[0]!, vertex[1]!]))
+            if (d < distance) {
+              distance = d
+              closest = feature
+            }
+          }
+        }
+      }
+      return closest
+    }
+
+    const mouseRadius = 12
+    map.on('mousemove', e => setHoveredCountry(countryAt(e.point, mouseRadius)))
     map.on('mouseout', () => setHoveredCountry())
 
-    map.on('click', 'countries-fill', (e: any) => {
-      const feature = e.features?.[0]
-      const code = feature?.properties?.iso_a2
+    map.on('click', e => {
+      const touch = window.matchMedia('(pointer: coarse)').matches ||
+        ('pointerType' in e.originalEvent && e.originalEvent.pointerType === 'touch')
+      const code = countryAt(e.point, touch ? 22 : mouseRadius)?.properties?.iso_a2
       if (code) {
         countryListStore.setIsCountryListOpen(false)
         router.push(`/country/${code}`)
