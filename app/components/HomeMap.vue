@@ -109,7 +109,7 @@ onMounted(async () => {
     renderWorldCopies: false,
     minZoom: -2,
     maxZoom: 10,
-    cooperativeGestures: true,
+    cooperativeGestures: !window.matchMedia('(any-pointer: coarse)').matches,
     attributionControl: { compact: true },
     fadeDuration: 0,
   })
