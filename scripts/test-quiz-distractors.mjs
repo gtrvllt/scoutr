@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { countries, isDistinctAnswer } from '../app/data/countries.ts'
 import { pickQuizDistractors } from '../app/lib/quizDistractors.ts'
 import geography from '../app/data/countryNeighbors.json' with { type: 'json' }
 
-const source = await readFile(new URL('../app/data/countries.ts', import.meta.url), 'utf8')
-const codes = [...source.matchAll(/code: "([A-Z]{2})"/g)].map(match => match[1]).sort()
+const codes = countries.map(entry => entry.code).sort()
+assert.equal(codes.length, 99)
+for (const [child, parent] of [['RE', 'FR'], ['US-HI', 'US']]) {
+  assert.equal(isDistinctAnswer(child, parent), false)
+  assert.equal(isDistinctAnswer(parent, child), false)
+}
 assert.deepEqual(Object.keys(geography).sort(), codes)
 for (const code of codes) {
   const { borders, nearby } = geography[code]
@@ -16,7 +20,7 @@ for (const code of codes) {
   const second = new Set(codes.filter(c => c !== code && !direct.has(c) &&
     geography[c].borders.some(border => borders.includes(border))))
   for (let run = 0; run < 50; run++) {
-    const choices = pickQuizDistractors(code, codes)
+    const choices = pickQuizDistractors(code, codes.filter(option => isDistinctAnswer(code, option)))
     assert.equal(choices.length, 3)
     assert.equal(new Set(choices).size, 3)
     assert.ok(choices.every(c => c !== code && codes.includes(c)))
@@ -36,5 +40,5 @@ assert.deepEqual(pickQuizDistractors('IS', codes), geography.IS.nearby.slice(0, 
 assert.deepEqual(pickQuizDistractors('NZ', codes), geography.NZ.nearby.slice(0, 3))
 assert.deepEqual(pickQuizDistractors('FR', ['FR','DE','DE','PL','ES']).sort(), ['DE','ES','PL'])
 assert.equal(pickQuizDistractors('XX', codes).length, 3)
-console.log(`${codes.length} countries · 4800 rounds: geographic priorities, unique answers, island fallbacks and missing-data fallback passed.`)
+console.log(`${codes.length} countries · ${codes.length * 50} rounds: geographic priorities, unique answers, island fallbacks and missing-data fallback passed.`)
 console.log('PL:', pl, 'IS:', pickQuizDistractors('IS', codes), 'JP:', pickQuizDistractors('JP', codes))

@@ -4,6 +4,7 @@ export interface Meta {
     outdated_reports: number
     idx?: number
     user_id?: string
+    destination_id?: string | null
     country_code?: string
     tags?: string | string[] | null
     title?: string

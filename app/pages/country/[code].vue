@@ -16,6 +16,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinations } from '~/lib/destinations'
 import outlines from '~/data/countryOutlines.json'
 import { useCountryListStore } from '~/stores/countryList'
 import CountryHeader from '@/components/country/CountryHeader.vue'
@@ -74,6 +75,8 @@ const { data: country, pending, error } = await useAsyncData(
     if (!normalizedCode.value) {
       throw createError({ statusCode: 404, statusMessage: 'Country not found' })
     }
+    const entry = destinations.get(normalizedCode.value)
+    if (entry?.parentCode) return { ...entry, isCovered: entry.covered }
     const query = supabase
       .from('countries')
       .select('code,name,continent,isCovered,capital,language:mainLanguage')

@@ -9,9 +9,9 @@
         <div class="meta-content flex w-full min-w-0 flex-col px-6">
             <div class="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                 <div class="">
-                    <NuxtLink v-if="route.path === '/metas' && meta.country_code && countryLink"
+                    <NuxtLink v-if="route.path === '/metas' && destinationId(meta) && countryLink"
                         :to="countryLink" class="meta-country-link block w-fit cursor-pointer" @click.stop>
-                        <MetaCountry :code="meta.country_code" />
+                        <MetaCountry :code="destinationId(meta)!" />
                     </NuxtLink>
                     <h3 class="text-2xl leading-tight" :class="isMetaHovered ? 'font-bold' : 'font-normal'">{{ resolvedTitle }}</h3>
                     <MetaAuthor :meta="meta" />
@@ -50,7 +50,7 @@
                     <div class="meta-focus-body">
                         <div class="meta-focus-header">
                             <h2 v-if="isEditing" class="meta-focus-title">Edit meta</h2>
-                            <MetaCountry v-else-if="meta.country_code" :code="meta.country_code" class="min-w-0 wrap-anywhere" />
+                            <MetaCountry v-else-if="destinationId(meta)" :code="destinationId(meta)!" class="min-w-0 wrap-anywhere" />
                             <div class="meta-focus-actions">
                                 <PictoRow v-if="!isEditing && focusActions.length" :actions="focusActions" detail />
                                 <button ref="closeButton" type="button" class="meta-focus-close" @click="closeFocus" aria-label="Fermer">
@@ -101,7 +101,7 @@
                             </div>
                             <MetaPremiumOptions :pending="editLocationPending">
                                 <MetaGalleryPicker v-model="editExtraPhotos" class="min-w-0 border border-neutral-200 p-3" />
-                                <MetaLocationPicker :country-code="meta.country_code" v-model="editLocation" @update:pending="editLocationPending = $event" />
+                                <MetaLocationPicker :country-code="destinationId(meta)" v-model="editLocation" @update:pending="editLocationPending = $event" />
                             </MetaPremiumOptions>
 
                             <p v-if="editError" class="text-sm text-rose-600">{{ editError }}</p>
@@ -170,7 +170,7 @@
                                         </li>
                                     </ul>
                                 </MetaDescription>
-                                <MetaLocationView :location="meta.metadata?.location" :country-code="meta.country_code" />
+                                <MetaLocationView :location="meta.metadata?.location" :country-code="destinationId(meta)" />
                                 <MetaReport :meta="meta" @sign-in="closeFocus" />
                             </section>
                         </template>
@@ -182,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinationId } from '~/lib/destinations'
 import { isAllowedMetaTag, hasSingleMetaTag, normalizeMetaTag, primaryMetaTags } from '~/lib/metaTag'
 import { computed, reactive, ref, onBeforeUnmount, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -256,7 +257,7 @@ const openEdit = async () => {
     editPreview.value = null
     editNewFile.value = null
     editExtraPhotos.value = extraPhotoUrls(props.meta)
-    editLocation.value = parseMetaLocation(props.meta.metadata?.location, props.meta.country_code)
+    editLocation.value = parseMetaLocation(props.meta.metadata?.location, destinationId(props.meta))
     editLocationPending.value = false
     editError.value = null
     editSelectedTags.value = primaryMetaTags(props.meta.tags)
@@ -568,7 +569,7 @@ const resolvedTitle = computed(() => props.meta.title || props.meta.name || 'Met
 
 // link to country page (assumes route /country/:code)
 const countryLink = computed(() => {
-    const code = props.meta.country_code?.trim()?.toLowerCase()
+    const code = destinationId(props.meta)?.trim()?.toLowerCase()
     if (!code) return null
     return `/country/${code}`
 })

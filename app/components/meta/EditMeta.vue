@@ -56,7 +56,7 @@
             </div>
             <MetaPremiumOptions :pending="locationPending">
               <MetaGalleryPicker v-model="extraPhotos" class="min-w-0 border border-neutral-200 p-3" />
-              <MetaLocationPicker :country-code="meta?.country_code" v-model="location" @update:pending="locationPending = $event" />
+              <MetaLocationPicker :country-code="meta && destinationId(meta)" v-model="location" @update:pending="locationPending = $event" />
             </MetaPremiumOptions>
 
             <p v-if="submitError" class="text-sm text-rose-600">{{ submitError }}</p>
@@ -79,6 +79,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinationId } from '~/lib/destinations'
 import { isAllowedMetaTag, hasSingleMetaTag, normalizeMetaTag, primaryMetaTags } from '~/lib/metaTag'
 import { ref, reactive, watch } from 'vue'
 import { encodeScoutrPhoto } from '~/lib/scoutrPhoto'
@@ -124,7 +125,7 @@ watch(() => [props.meta, props.modelValue] as const, async ([meta, open]) => {
   preview.value = null
   newFile.value = null
   extraPhotos.value = extraPhotoUrls(meta)
-  location.value = parseMetaLocation(meta.metadata?.location, meta.country_code)
+  location.value = parseMetaLocation(meta.metadata?.location, destinationId(meta))
   locationPending.value = false
   submitError.value = null
 

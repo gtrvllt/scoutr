@@ -103,6 +103,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinationId, destinations } from '~/lib/destinations'
 import { computed, ref, watch } from 'vue'
 import AddMeta from '@/components/meta/AddMeta.vue'
 import EditMeta from '@/components/meta/EditMeta.vue'
@@ -127,7 +128,7 @@ const scopedMetas = computed(() => {
 })
 const countryFilter = ref('')
 const availableCountries = computed(() => {
-  const codes = new Set(scopedMetas.value.map(m => m.country_code))
+  const codes = new Set(scopedMetas.value.map(destinationId))
   return countries.filter(c => codes.has(c.code))
 })
 const tagNames = computed(() => [...new Set(scopedMetas.value.flatMap(m => normalizeTags(m.tags)))].sort())
@@ -188,13 +189,16 @@ const refresh = async () => {
   loading.value = true
   error.value = null
   try {
+    const id = countryCode.value
     let metasQuery = supabase.from('metas').select('*')
-    if (countryCode.value) {
-      metasQuery = metasQuery.eq('country_code', countryCode.value)
+    if (id) {
+      const parent = destinations.get(id)?.parentCode
+      metasQuery = parent ? metasQuery.in('country_code', [id, parent]) : metasQuery.eq('country_code', id)
     }
     const metasRes = await metasQuery.order('id', { ascending: false })
     if (metasRes.error) throw metasRes.error
-    metas.value = metasRes.data ?? []
+    if (countryCode.value !== id) return
+    metas.value = (metasRes.data ?? []).filter(meta => !id || destinationId(meta) === id)
   } catch (err: any) {
     console.error(err)
     error.value = err?.message ?? 'Could not load metas'
@@ -237,7 +241,7 @@ const compareLabels = (a: string, b: string) =>
 
 const filteredMetas = computed(() => {
   const base = scopedMetas.value.filter((meta) => {
-    if (countryFilter.value && meta.country_code !== countryFilter.value) return false
+    if (countryFilter.value && destinationId(meta) !== countryFilter.value) return false
     if (approvedOnly.value && meta.scoutr !== true) return false
     const searchableText = normalizeSearch([meta.title, meta.name, meta.description].filter(Boolean).join(' '))
     if (!searchTerms.value.every(term => searchableText.includes(term))) return false

@@ -117,6 +117,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinations } from '~/lib/destinations'
 import { isAllowedMetaTag, hasSingleMetaTag, normalizeMetaTag } from '~/lib/metaTag'
 import { computed, reactive, ref, watch } from 'vue'
 import { useSupabaseClient } from '~/lib/supabase.client'
@@ -398,6 +399,12 @@ const submit = async () => {
   submitting.value = true
   submitError.value = null
   try {
+    const id = countryCode.value
+    const parent = destinations.get(id)?.parentCode
+    if (parent) {
+      const { data, error } = await supabase.from('destinations').select('id').eq('id', id).maybeSingle()
+      if (error || !data) throw new Error('This destination is in preview. Saving is not available yet.')
+    }
     const imageUrl = await uploadImage(form.file)
     const additional = await uploadExtraPhotos(extraPhotos.value, file => uploadImage(renameFile(file)))
     const payload = {
@@ -405,7 +412,8 @@ const submit = async () => {
       description: form.description,
       tags: JSON.stringify(selectedTags.value),
       image_url: imageUrl,
-      country_code: countryCode.value,
+      country_code: parent ?? id,
+      ...(parent ? { destination_id: id } : {}),
       user_id: authStore.user?.id,
       created_by: authStore.user?.id,
       metadata: additional.length || location.value ? { ...(additional.length ? { additional_image_urls: additional } : {}), ...(location.value ? { location: location.value } : {}) } : null

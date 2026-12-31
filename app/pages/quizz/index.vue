@@ -394,13 +394,14 @@
 </template>
 
 <script setup lang="ts">
+import { destinationId, destinationFlag as getFlag } from '~/lib/destinations'
 import { onBeforeRouteLeave } from 'vue-router'
 import MetaLocationView from '~/components/meta/MetaLocationView.vue'
 import { parseMetaLocation } from '~/lib/metaLocation'
 import { isQuizMeta } from '~/lib/quizEligibility'
 import { primaryMetaTags } from '~/lib/metaTag'
 import { pickQuizDistractors } from '~/lib/quizDistractors'
-import { countries } from '~/data/countries'
+import { countries, isDistinctAnswer } from '~/data/countries'
 import { useAuthStore } from '~/stores/auth'
 import type { Meta } from '~/types/meta'
 import { useMetaStore } from '~/stores/meta'
@@ -576,7 +577,7 @@ const scopeCodes = computed(() => new Set(countries.filter(c =>
     : selectedContinents.value.includes(c.continent))
 ).map(c => c.code)))
 const eligibleMetas = computed(() => metaStore.list.filter(meta =>
-  isQuizMeta(meta) && scopeCodes.value.has(meta.country_code!) &&
+  isQuizMeta(meta) && scopeCodes.value.has(destinationId(meta)!) &&
   (!onlyMyMetas.value || meta.user_id === authStore.user?.id) &&
   (!approvedOnly.value || meta.scoutr === true) &&
   (!selectedTags.value.length || selectedTags.value.some(t => Array.isArray(meta.tags) && meta.tags.includes(t)))
@@ -585,11 +586,6 @@ const roundSize = computed(() => Math.min(effectiveCount.value, eligibleMetas.va
 const canStart = computed(() => !loading.value && !metaStore.loading && !metaStore.error && roundSize.value > 0)
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function getFlag(code: string): string {
-  if (!code || code.length !== 2) return '🏳️'
-  return code.toUpperCase().replace(/./g, char => String.fromCodePoint(127397 + char.charCodeAt(0)))
-}
 
 function getCountryName(code: string): string {
   return countries.find(c => c.code === code)?.name ?? code
@@ -633,11 +629,11 @@ function retryMistakes() {
 function beginRound(sampled: Meta[]) {
     const distractorPool = countries.map(c => c.code)
     questions.value = sampled.map(meta => {
-      const correctCode = meta.country_code!
+      const correctCode = destinationId(meta)!
       const correctName = getCountryName(correctCode)
       const choices: Choice[] = shuffle([
         { code: correctCode, name: correctName },
-        ...pickQuizDistractors(correctCode, distractorPool).map(code => ({
+        ...pickQuizDistractors(correctCode, distractorPool.filter(code => isDistinctAnswer(correctCode, code))).map(code => ({
           code,
           name: getCountryName(code),
         })),

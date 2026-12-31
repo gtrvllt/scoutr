@@ -4,6 +4,7 @@ export const MetaSchema = z.object({
   id: z.string().uuid().optional(),
   idx: z.number().optional(),
   user_id: z.string().uuid().optional(),
+  destination_id: z.string().regex(/^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/).nullable().optional(),
   country_code: z.string().length(2).optional(),
   tags: z.union([z.string(), z.array(z.string())]).nullable().optional(),
   title: z.string().max(200).optional(),

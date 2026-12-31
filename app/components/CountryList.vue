@@ -21,7 +21,7 @@
               <span class="country-continent">{{ country.continent }}</span>
               <div class="flex w-full">
                 <span class="country-name pl-3">{{ country.name }}</span>
-                <img :src="`https://flagsapi.com/${country.code}/flat/64.png`" style="height: 24px;"
+                <img :src="`https://flagsapi.com/${flagCode(country.code)}/flat/64.png`" style="height: 24px;"
                   alt="" class="country-flag" />
               </div>
             </NuxtLink>
@@ -40,6 +40,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import { flagCode, searchName } from '~/lib/destinations'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import toggleIcon from '../assets/icons/toggle.svg?url'
 import { countries, type CountryEntry } from '~/data/countries'
@@ -55,11 +56,11 @@ const searchInputRef = ref<HTMLInputElement | null>(null)
 
 const continents: Record<string, string> = { EU: 'Europe', AS: 'Asia', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Oceania' }
 const filteredCountries = computed<CountryEntry[]>(() => {
-  const term = search.value.trim().toLowerCase()
+  const term = searchName(search.value.trim())
   if (!term) {
     return countries
   }
-  return countries.filter((country) => country.name.toLowerCase().includes(term) || country.continent?.toLowerCase().includes(term) || continents[country.continent]?.toLowerCase().includes(term))
+  return countries.filter((country) => searchName(country.name).includes(term) || country.continent?.toLowerCase().includes(term) || continents[country.continent]?.toLowerCase().includes(term))
 })
 
 const route = useRoute()

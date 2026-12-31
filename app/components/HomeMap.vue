@@ -21,6 +21,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import { destinations } from '~/lib/destinations'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import type { Point } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
@@ -66,14 +67,13 @@ onMounted(async () => {
   try {
     const res = await fetch('/data/home-globe.geojson')
     const data = (await res.json()) as FeatureCollection & { features: Array<any> }
-    if (countries.value.length > 0) {
-      data.features.forEach((feature: any) => {
-        const code = feature?.properties?.iso_a2?.toUpperCase?.()
-        if (code) {
-          const c = countries.value.find((c: any) => c.code === code)
-          feature.properties.isCovered = c?.isCovered || false
-        }
-      })
+    const covered = new Set(countries.value.filter(c => c.isCovered).map(c => c.code))
+    for (const feature of data.features) {
+      const props = feature.properties
+      if (!props?.iso_a2) continue
+      const entry = destinations.get(props.iso_a2)
+      props.isCovered = entry?.covered ?? covered.has(props.iso_a2)
+      if (entry) props.name = entry.name
     }
     geojsonData = data
   } catch (e) {

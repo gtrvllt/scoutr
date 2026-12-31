@@ -1,6 +1,11 @@
 export interface CountryEntry {
   name: string
+  /** Destination identifier used in URLs, maps and quiz answers. */
   code: string
+  parentCode?: string
+  capital?: string
+  language?: string
+  covered?: boolean
   continent: string
   imageUrl?: string
   unsplashId?: string
@@ -50,6 +55,8 @@ export const countries: CountryEntry[] = [
   { name: "Greece", code: "GR", continent: "EU", imageUrl: sb("GR"), unsplashId: "yqBvJJ8jGBQ" },
   { name: "Greenland", code: "GL", continent: "NA", imageUrl: sb("GL"), unsplashId: "StwKASUXr5Q" },
   { name: "Guatemala", code: "GT", continent: "NA", imageUrl: sb("GT"), unsplashId: "Lej_-3cke2c" },
+  { name: "Hawaii", code: "US-HI", parentCode: "US", continent: "OC", capital: "Honolulu", language: "English, Hawaiian", covered: true,
+    imageUrl: "/images/destinations/us-hi.jpg", credit: { author: "Jeff Kubina", file: "Na_Pali_Coast,_Kauai,_Hawaii.jpg", license: "by-sa/2.0" } },
   { name: "Hungary", code: "HU", continent: "EU", imageUrl: sb("HU"), unsplashId: "sMyQb3i9bNA" },
   { name: "Iceland", code: "IS", continent: "EU", imageUrl: sb("IS"), unsplashId: "zNN6ubHmruI" },
   { name: "India", code: "IN", continent: "AS", imageUrl: sb("IN"), unsplashId: "nE2gf1scItI" },
@@ -61,6 +68,8 @@ export const countries: CountryEntry[] = [
   { name: "Jordan", code: "JO", continent: "AS", imageUrl: sb("JO"), unsplashId: "sYMgkKkHpGI" },
   { name: "Kenya", code: "KE", continent: "AF", imageUrl: sb("KE"), unsplashId: "DWXR-nAbxCk" },
   { name: "Kyrgyzstan", code: "KG", continent: "AS", imageUrl: sb("KG"), unsplashId: "4dZnL_Da9gk" },
+  { name: "La Réunion", code: "RE", parentCode: "FR", continent: "AF", capital: "Saint-Denis", language: "French", covered: true,
+    imageUrl: "/images/destinations/re.jpg", credit: { author: "Bbb", file: "ReU_CirqueMafat_panoMaido.jpg", license: "by-sa/3.0" } },
   { name: "Latvia", code: "LV", continent: "EU", imageUrl: sb("LV"), unsplashId: "uft-MemToy0" },
   { name: "Lesotho", code: "LS", continent: "AF", imageUrl: sb("LS"), unsplashId: "-YtkaWPrJQM" },
   { name: "Lithuania", code: "LT", continent: "EU", imageUrl: sb("LT"), unsplashId: "NMV4RIqrP-A" },
@@ -116,3 +125,10 @@ export const countries: CountryEntry[] = [
   { name: "Zimbabwe", code: "ZW", continent: "AF", imageUrl: sb("ZW"),
     credit: { author: "Chris Eason", file: "Victoria_Falls_from_Zimbabwe.jpg", license: "by/2.0" } },
 ]
+
+const parents = new Map(countries.map(entry => [entry.code, entry.parentCode]))
+
+// A territory and its parent can both describe the same photo.
+export function isDistinctAnswer(answer: string, option: string) {
+  return answer !== option && parents.get(answer) !== option && parents.get(option) !== answer
+}

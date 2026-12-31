@@ -15,6 +15,9 @@ for (const { properties, geometry } of data.features) {
   // Keep the mainland legible when distant territories would dominate the bounds.
   const rings = polygons.map(([ring]) => ring).filter(ring =>
     code !== 'FR' || (ring[0][0] > -10 && ring[0][0] < 10 && ring[0][1] > 40))
+  paths[code] = outline(rings, code)
+}
+function outline(rings, code) {
   const points = rings.flat()
   const lat = points.map(p => p[1])
   const top = Math.max(...lat)
@@ -26,9 +29,17 @@ for (const { properties, geometry } of data.features) {
   const width = (Math.max(...lon) - left) * ratio
   const scale = 492 / Math.max(width, height)
   const round = franceOnly ? n => Math.round(n * 10) / 10 : Math.round
-  paths[code] = rings.map(ring => 'M' + ring.map(([x, y]) =>
+  return rings.map(ring => 'M' + ring.map(([x, y]) =>
     [round(250 + ((longitude(x) - left) * ratio - width / 2) * scale),
      round(250 + (top - y - height / 2) * scale)].join(',')
   ).join(' ') + 'Z').join('')
+}
+// Reuse the same separated island rings as the location picker.
+const destinations = JSON.parse(await readFile(new URL('../public/data/meta-location-countries.json', import.meta.url), 'utf8'))
+// The old 110m US outline also contained Hawaii. Keep a legible mainland watermark.
+paths.US = outline(destinations.US.polygons.map(poly => poly[0]).filter(ring =>
+  ring[0][0] > -126 && ring[0][0] < -66 && ring[0][1] > 24 && ring[0][1] < 50), 'US')
+for (const id of ['RE', 'US-HI']) {
+  paths[id] = outline(destinations[id].polygons.map(poly => poly[0]), id)
 }
 await writeFile(output, JSON.stringify(paths, null, 2) + '\n')

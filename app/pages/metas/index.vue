@@ -82,6 +82,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinationFlag as countryFlag, destinations, searchName } from '~/lib/destinations'
 import { computed, onMounted, ref } from 'vue'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import AddMeta from '@/components/meta/AddMeta.vue'
@@ -134,12 +135,14 @@ onMounted(async () => {
     .from('countries')
     .select('code,name')
     .order('name')
-  allCountries.value = data ?? []
+  const options = new Map((data ?? []).map(row => [row.code, row] as const))
+  for (const entry of destinations.values()) options.set(entry.code, entry)
+  allCountries.value = [...options.values()].sort((a, b) => a.name.localeCompare(b.name))
 })
 
 const filteredCountries = computed(() => {
-  const q = countrySearch.value.trim().toLowerCase()
-  return q ? allCountries.value.filter(c => c.name.toLowerCase().includes(q)) : allCountries.value
+  const q = searchName(countrySearch.value.trim())
+  return q ? allCountries.value.filter(c => searchName(c.name).includes(q)) : allCountries.value
 })
 
 const selectCountry = (c: { code: string; name: string }) => {
@@ -156,8 +159,7 @@ const clearCountry = () => {
   selectorOpen.value = true
 }
 
-const countryFlag = (code: string) =>
-  code.toUpperCase().replace(/./g, c => String.fromCodePoint(0x1F1E6 - 65 + c.charCodeAt(0)))
+
 
 const onMetaAdded = () => {
   list.value?.refresh()

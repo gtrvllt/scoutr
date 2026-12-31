@@ -12,7 +12,14 @@ for (const radiusKm of [-1, 251, '5', NaN]) {
 }
 
 const data = JSON.parse(await readFile(new URL('../public/data/meta-location-countries.json', import.meta.url), 'utf8'))
-assert.equal(Object.keys(data).length, 97)
+assert.equal(Object.keys(data).length, 99)
+for (const [id, parent, coordinates] of [['RE', 'FR', [55.5, -21.1]], ['US-HI', 'US', [-155.55, 19.6]]]) {
+  assert.ok(pointInCountry(coordinates, data[id]))
+  assert.ok(!pointInCountry(coordinates, data[parent]))
+  const location = { countryCode: id, point: { type: 'Point', coordinates } }
+  assert.deepEqual(parseMetaLocation(location, id), location)
+  assert.equal(parseMetaLocation(location, parent), null)
+}
 for (const [code, country] of Object.entries(data)) {
   assert.ok(country.polygons.length, `${code} must have country geometry`)
   const projection = countryProjection(country)
@@ -58,4 +65,4 @@ assert.equal(parseMetaLocation({countryCode:'FR',area:{type:'Polygon',coordinate
 assert.equal(parseMetaLocation({countryCode:'FR',point:{type:'Point',coordinates:[999,0]}},'FR'),null)
 assert.equal(parseMetaLocation({countryCode:'FR'},'FR'),null)
 assert.ok(!locationInCountry({countryCode:'FR',point:{type:'Point',coordinates:[-0.1276,51.5072]}},data.FR))
-console.log('97 country projections, boundary checks, metadata validation and regional polygon tests passed.')
+console.log('99 destination projections, boundary checks, metadata validation and regional polygon tests passed.')

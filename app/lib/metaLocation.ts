@@ -34,7 +34,7 @@ const MAX_VERTICES = 64
 export const MAX_AREA_VERTICES = MAX_VERTICES
 
 export function locationCountryCode(value: unknown): string | null {
-  return typeof value === 'string' && /^[A-Z]{2}$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null
+  return typeof value === 'string' && /^[A-Z]{2}(?:-[A-Z0-9]{1,3})?$/.test(value.trim().toUpperCase()) ? value.trim().toUpperCase() : null
 }
 
 export function normalizeLongitude(value: number): number {

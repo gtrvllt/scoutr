@@ -5,11 +5,14 @@
     <div class="country-width flex items-end justify-between gap-5 py-7">
       <div class="min-w-0 wrap-anywhere font-semibold leading-relaxed text-base sm:text-xl">
         <h1 class="country-name text-2xl sm:text-3xl font-bold mb-1 wrap-anywhere">{{ country.name }}</h1>
+        <NuxtLink v-if="entry?.parentCode" class="text-sm underline underline-offset-4" :to="`/country/${entry.parentCode}`">
+          {{ destinations.get(entry.parentCode)?.name }} ↗
+        </NuxtLink>
         <p v-if="country.capital">Capital // {{ country.capital }}</p>
         <p v-if="country.language">Language // {{ country.language }}</p>
         <p>Code // {{ country.code }}</p>
       </div>
-      <CountryFlag :code="country.code" class="w-16 shrink-0 text-5xl leading-none" />
+      <CountryFlag :code="flagCode(country.code)" class="w-16 shrink-0 text-5xl leading-none" />
     </div>
     <a v-if="(entry?.credit || entry?.unsplashId) && !props.country.heroImage && failedHero !== heroImage"
       :href="`/terms-of-use#country-${country.code}`" target="_blank" rel="noopener"
@@ -21,6 +24,7 @@
 </template>
 
 <script setup lang="ts">
+import { destinations, flagCode } from '~/lib/destinations'
 import CountryFlag from './CountryFlag.vue'
 import { countries } from '~/data/countries'
 

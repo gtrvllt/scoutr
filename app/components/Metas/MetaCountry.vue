@@ -9,12 +9,13 @@
 </template>
 
 <script setup lang="ts">
+import { destinations } from '~/lib/destinations'
 import arrowIcon from '~/assets/icons/arrowTopLeft.svg'
 const props = defineProps<{ code: string }>()
 const code = computed(() => props.code.trim().toUpperCase())
-const name = computed(() => /^[A-Z]{2}$/.test(code.value) && typeof Intl.DisplayNames === 'function'
+const name = computed(() => destinations.get(code.value)?.name ?? (/^[A-Z]{2}$/.test(code.value) && typeof Intl.DisplayNames === 'function'
     ? new Intl.DisplayNames(['en'], { type: 'region' }).of(code.value) || code.value
-    : code.value)
+    : code.value))
 </script>
 
 <style scoped>
