@@ -34,6 +34,19 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.4.0',
+    groups: [
+      {
+        title: 'Added Atlantic island destinations',
+        details: [
+          'Explore the Canary Islands, Madeira and the Azores independently on the globe.',
+          'Create and practise metas for each archipelago.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.3.0',
     groups: [
       {

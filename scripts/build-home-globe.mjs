@@ -7,12 +7,23 @@ const features = data.features.map(({ properties: p, geometry }) => {
   const code = /^[A-Z]{2}$/.test(p.ISO_A2_EH) ? p.ISO_A2_EH : null
   return { type: 'Feature', properties: { iso_a2: code, name: p.NAME_LONG || p.NAME }, geometry }
 })
-const us = features.find(f => f.properties.iso_a2 === 'US')
-const hawaii = us.geometry.coordinates.filter(poly => destinationFor('US', poly[0][0]) === 'US-HI')
-if (!hawaii.length) throw new Error('Missing Hawaiian islands')
-us.geometry.coordinates = us.geometry.coordinates.filter(poly => !hawaii.includes(poly))
-features.push({ type: 'Feature', properties: { iso_a2: 'US-HI', name: 'Hawaii' },
-  geometry: { type: 'MultiPolygon', coordinates: hawaii } })
+const regions = { 'US-HI': 'Hawaii', 'ES-CN': 'Canary Islands', 'PT-20': 'Azores', 'PT-30': 'Madeira' }
+for (const [id, name] of Object.entries(regions)) {
+  const parent = id.slice(0, 2)
+  const separated = []
+  for (const feature of [...features]) {
+    if (feature.properties.iso_a2 !== parent || !feature.geometry) continue
+    const polygons = feature.geometry.type === 'Polygon' ? [feature.geometry.coordinates] : feature.geometry.coordinates
+    const matching = polygons.filter(poly => destinationFor(parent, poly[0][0]) === id)
+    if (!matching.length) continue
+    separated.push(...matching)
+    const remaining = polygons.filter(poly => !matching.includes(poly))
+    if (!remaining.length) features.splice(features.indexOf(feature), 1)
+    else feature.geometry = { type: 'MultiPolygon', coordinates: remaining }
+  }
+  if (!separated.length) throw new Error(`Missing islands for ${id}`)
+  features.push({ type: 'Feature', properties: { iso_a2: id, name }, geometry: { type: 'MultiPolygon', coordinates: separated } })
+}
 const json = JSON.stringify({ type: 'FeatureCollection', features }, (_, value) =>
   typeof value === 'number' ? Number(value.toFixed(4)) : value)
 await writeFile(new URL('../public/data/home-globe.geojson', import.meta.url), json + '\n')

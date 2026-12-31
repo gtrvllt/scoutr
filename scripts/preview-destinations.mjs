@@ -6,6 +6,9 @@ const rows = countries.map(({code, name, continent}) => ({code, name, continent,
 const metas = [
   ['US-HI', 'Nā Pali coastline', [-159.62, 22.16]],
   ['RE', 'Cirque de Mafate', [55.42, -21.05]],
+  ['ES-CN', 'Teide', [-16.54, 28.27]],
+  ['PT-20', 'São Miguel', [-25.67, 37.76]],
+  ['PT-30', 'Madeira landscape', [-16.91, 32.67]],
 ].map(([id, name, coordinates], index) => {
   const entry = countries.find(c => c.code === id)
   return {

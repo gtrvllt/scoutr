@@ -4,9 +4,10 @@ import { readFile, writeFile } from 'node:fs/promises'
 const source = 'https://raw.githubusercontent.com/datasets/geo-boundaries-world-110m/master/countries.geojson'
 // --france ne_50m_admin_0_countries.geojson updates only metropolitan France.
 const franceOnly = process.argv[2] === '--france'
+const islandsOnly = process.argv[2] === '--islands-only'
 const output = new URL('../app/data/countryOutlines.json', import.meta.url)
-const data = franceOnly ? JSON.parse(await readFile(process.argv[3], 'utf8')) : process.argv[2] ? JSON.parse(await readFile(process.argv[2], 'utf8')) : await (await fetch(source)).json()
-const paths = franceOnly ? JSON.parse(await readFile(output, 'utf8')) : {}
+const data = islandsOnly ? { features: [] } : franceOnly ? JSON.parse(await readFile(process.argv[3], 'utf8')) : process.argv[2] ? JSON.parse(await readFile(process.argv[2], 'utf8')) : await (await fetch(source)).json()
+const paths = franceOnly || islandsOnly ? JSON.parse(await readFile(output, 'utf8')) : {}
 for (const { properties, geometry } of data.features) {
   if (franceOnly && properties.ADMIN !== 'France') continue
   const code = franceOnly ? 'FR' : properties.iso_a2
@@ -39,7 +40,7 @@ const destinations = JSON.parse(await readFile(new URL('../public/data/meta-loca
 // The old 110m US outline also contained Hawaii. Keep a legible mainland watermark.
 paths.US = outline(destinations.US.polygons.map(poly => poly[0]).filter(ring =>
   ring[0][0] > -126 && ring[0][0] < -66 && ring[0][1] > 24 && ring[0][1] < 50), 'US')
-for (const id of ['RE', 'US-HI']) {
+for (const id of ['RE', 'US-HI', 'ES', 'PT', 'ES-CN', 'PT-20', 'PT-30']) {
   paths[id] = outline(destinations[id].polygons.map(poly => poly[0]), id)
 }
 await writeFile(output, JSON.stringify(paths, null, 2) + '\n')

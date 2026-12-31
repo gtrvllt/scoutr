@@ -4,8 +4,8 @@ import { pickQuizDistractors } from '../app/lib/quizDistractors.ts'
 import geography from '../app/data/countryNeighbors.json' with { type: 'json' }
 
 const codes = countries.map(entry => entry.code).sort()
-assert.equal(codes.length, 99)
-for (const [child, parent] of [['RE', 'FR'], ['US-HI', 'US']]) {
+assert.equal(codes.length, 102)
+for (const [child, parent] of [['RE', 'FR'], ['US-HI', 'US'], ['ES-CN', 'ES'], ['PT-20', 'PT'], ['PT-30', 'PT']]) {
   assert.equal(isDistinctAnswer(child, parent), false)
   assert.equal(isDistinctAnswer(parent, child), false)
 }

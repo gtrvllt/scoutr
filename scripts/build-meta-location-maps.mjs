@@ -31,6 +31,11 @@ for (const { properties, geometry } of places.features) {
   country.places.push({ name: properties.name, coordinates: coordinates(geometry.coordinates), rank: Number(properties.rank_max || 0), capital: Boolean(properties.adm0cap) })
 }
 if (!output.RE.places.length) output.RE.places.push({ name: 'Saint-Denis', coordinates: [55.4481, -20.8823], rank: 10, capital: true })
+for (const [id, name, coordinates] of [
+  ['ES-CN', 'Santa Cruz de Tenerife', [-16.2518, 28.4636]],
+  ['PT-20', 'Angra do Heroísmo', [-27.217, 38.655]],
+  ['PT-20', 'Horta', [-28.626, 38.535]],
+]) if (!output[id].places.some(place => place.name === name)) output[id].places.push({ name, coordinates, rank: 8, capital: false })
 for (const [code, country] of Object.entries(output)) {
   if (!country.polygons.length) throw new Error(`Missing geometry for ${code}`)
   country.places.sort((a, b) => Number(b.capital) - Number(a.capital) || b.rank - a.rank || a.name.localeCompare(b.name))
