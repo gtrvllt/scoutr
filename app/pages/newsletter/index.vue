@@ -34,6 +34,16 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.5.1',
+    groups: [
+      {
+        title: 'Touch controls',
+        details: ['Drag the globe with one finger, pinch to zoom and tap a destination to explore it.'],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.5.0',
     groups: [
       {
