@@ -34,6 +34,20 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.2.0',
+    groups: [
+      {
+        title: 'Country coverage and navigation',
+        details: [
+          'Explore Cyprus in the country list, location editor and quiz. Scoutr now lists 97 countries.',
+          'Vietnam now appears as covered on the world map alongside Costa Rica and Cyprus.',
+          'Tag names now appear in black on white when you hover over the side navigation.',
+        ],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.1.4',
     groups: [
       {

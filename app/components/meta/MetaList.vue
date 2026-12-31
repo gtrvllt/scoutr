@@ -438,8 +438,8 @@ section > div[inert],
   width: max-content;
   pointer-events: none;
   visibility: hidden;
-  background: black;
-  color: white;
+  background: white;
+  color: black;
   padding-inline: 5px;
   font-size: 12px;
   line-height: 15px;

@@ -32,6 +32,8 @@ export const countries: CountryEntry[] = [
   { name: "Colombia", code: "CO", continent: "SA", imageUrl: sb("CO"), unsplashId: "XV4XUU7gWlk" },
   { name: "Costa Rica", code: "CR", continent: "NA", imageUrl: sb("CR"), unsplashId: "4jgWVpKHO_4" },
   { name: "Croatia", code: "HR", continent: "EU", imageUrl: sb("HR"), unsplashId: "RvDc461s1EI" },
+  { name: "Cyprus", code: "CY", continent: "EU", imageUrl: sb("CY"),
+    credit: { author: "Evgeniy Isaev", file: "Sunset_at_Petra_tou_Romiou_(15547156998).jpg", license: "by/2.0" } },
   { name: "Czechia", code: "CZ", continent: "EU", imageUrl: sb("CZ"), unsplashId: "Kgt2l8dq8tE" },
   { name: "Denmark", code: "DK", continent: "EU", imageUrl: sb("DK"), unsplashId: "3_ZGrsirryY" },
   { name: "Dominican Republic", code: "DO", continent: "NA", imageUrl: sb("DO"), unsplashId: "gNRnSIiwkC0" },
