@@ -15,14 +15,16 @@
       <div ref="mapContainerRef" class="map-surface"></div>
     </div>
     <p class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-3 text-xs text-black">
-      <span><span class="inline-block size-3 bg-[#04bcaf]"></span> Street View coverage</span>
+      <span><span class="inline-block size-3" :style="{ backgroundColor: authStore.mapColor }"></span> Street View coverage</span>
       <span><span class="inline-block size-3 bg-[#d7d7d7]"></span> No coverage listed</span>
     </p>
   </div>
 </template>
 <script setup lang="ts">
 import { destinations } from '~/lib/destinations'
-import { ref, onMounted, onBeforeUnmount } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useAuthStore } from '~/stores/auth'
+import { hoverMapColor } from '~/lib/mapColor'
 import type { Point } from 'maplibre-gl'
 import type { FeatureCollection } from 'geojson'
 import { useRouter } from 'vue-router'
@@ -45,6 +47,13 @@ const countries = ref<any[]>([])
 
 const router = useRouter()
 const countryListStore = useCountryListStore()
+const authStore = useAuthStore()
+
+watch(() => authStore.mapColor, color => {
+  if (!mapRef?.getLayer('countries-fill') || !mapRef?.getLayer('countries-hover')) return
+  mapRef.setPaintProperty('countries-fill', 'fill-color', ['case', ['boolean', ['get', 'isCovered'], false], color, '#d7d7d7'])
+  mapRef.setPaintProperty('countries-hover', 'fill-color', ['case', ['boolean', ['get', 'isCovered'], false], hoverMapColor(color), '#eeeeee'])
+})
 
 onMounted(async () => {
   const track = tickerTrackRef.value
@@ -131,7 +140,7 @@ onMounted(async () => {
       source: 'countries',
       filter: ['!=', ['get', 'iso_a2'], 'AQ'],
       paint: {
-        'fill-color': ['case', ['boolean', ['get', 'isCovered'], false], '#04BCAF', '#d7d7d7'],
+        'fill-color': ['case', ['boolean', ['get', 'isCovered'], false], authStore.mapColor, '#d7d7d7'],
         'fill-opacity': 1,
       },
     })
@@ -143,7 +152,7 @@ onMounted(async () => {
       source: 'countries',
       filter: ['==', ['id'], -1],
       paint: {
-        'fill-color': ['case', ['boolean', ['get', 'isCovered'], false], '#58d4c9', '#eeeeee'],
+        'fill-color': ['case', ['boolean', ['get', 'isCovered'], false], hoverMapColor(authStore.mapColor), '#eeeeee'],
         'fill-opacity': 1,
       },
     })

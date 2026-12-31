@@ -57,6 +57,17 @@
                                     <span class="mt-1 block text-xs text-neutral-600">Add points, circles and freehand lines on small screens.</span>
                                 </span>
                             </label>
+                            <div class="mt-4 flex items-center justify-between gap-3 border-t border-neutral-200 pt-4">
+                                <label for="profile-map-color" class="min-w-0 text-sm cursor-pointer">
+                                    Map color
+                                    <span class="mt-1 block text-xs text-neutral-600">Customize covered countries on the globe.</span>
+                                </label>
+                                <input id="profile-map-color" type="color" :value="authStore.mapColor" :disabled="busy"
+                                    class="h-10 w-12 shrink-0 cursor-pointer border border-black bg-white p-1"
+                                    @change="changeMapColor" />
+                                <button type="button" class="cursor-pointer text-xs underline disabled:opacity-40 disabled:cursor-not-allowed"
+                                    :disabled="busy || authStore.mapColor === DEFAULT_MAP_COLOR" @click="resetMapColor">Reset</button>
+                            </div>
                         </div>
                     </template>
                     <button v-else-if="authStore.profileStatus === 'error'" @click="authStore.retryProfile()">Retry account setup</button>
@@ -82,6 +93,7 @@
 import editIcon from '~/assets/icons/edit.svg'
 import hoverEditIcon from '~/assets/icons/editing.svg'
 import { USERNAME_MAX_LENGTH } from '~/lib/username'
+import { DEFAULT_MAP_COLOR } from '~/lib/mapColor'
 import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
@@ -131,6 +143,14 @@ async function persist(data: Parameters<typeof authStore.savePreference>[0], suc
 }
 function saveBio() {
     return persist({ scoutr_bio: bio.value }, 'Bio updated')
+}
+async function changeMapColor(event: Event) {
+    const input = event.target as HTMLInputElement
+    if (input.value !== authStore.mapColor) await persist({ scoutr_map_color: input.value }, 'Settings updated')
+    input.value = authStore.mapColor
+}
+function resetMapColor() {
+    return persist({ scoutr_map_color: DEFAULT_MAP_COLOR }, 'Settings updated')
 }
 async function toggleTools(event: Event) {
     const checkbox = event.target as HTMLInputElement

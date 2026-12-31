@@ -112,11 +112,31 @@ insert into public.destinations (id, name, country_code, continent) values
   ('VN', 'Vietnam', 'VN', 'AS'),
   ('ZW', 'Zimbabwe', 'ZW', 'AF');
 
+-- Preserve every existing meta, including pre-existing country/territory codes
+-- not yet featured in the curated frontend catalogue. Do not infer a parent
+-- for those records; their legacy country code remains the destination ID.
+insert into public.destinations (id, name, country_code, continent)
+select distinct on (c.code) c.code, c.name, c.code, c.continent
+from public.countries c
+where c.code ~ '^[A-Z]{2}$' and c.name is not null and c.continent is not null
+  and exists (select 1 from public.metas m where m.country_code = c.code)
+order by c.code, c.name, c.continent
+on conflict (id) do nothing;
+
 alter table public.metas add column destination_id text references public.destinations(id);
 create index metas_destination_id_idx on public.metas(destination_id);
 -- Do not guess whether older US or FR clues belong to an island.
 update public.metas m set destination_id = d.id
 from public.destinations d where m.country_code = d.id;
+
+-- Fail atomically instead of leaving existing, identified clues unassigned.
+do $$
+begin
+  if exists (select 1 from public.metas where country_code is not null and destination_id is null) then
+    raise exception 'An existing meta country is missing from the destination catalogue';
+  end if;
+end;
+$$;
 
 create function public.check_meta_destination() returns trigger
 language plpgsql set search_path = '' as $$

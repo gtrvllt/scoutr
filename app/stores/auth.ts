@@ -3,6 +3,7 @@ import { ref, computed } from 'vue'
 import type { User } from '@supabase/supabase-js'
 import { useSupabaseClient } from '~/lib/supabase.client'
 import { validateUsername } from '~/lib/username'
+import { normalizeMapColor } from '~/lib/mapColor'
 
 type ProfileStatus = 'idle' | 'loading' | 'missing' | 'ready' | 'error'
 
@@ -27,7 +28,10 @@ export const useAuthStore = defineStore('auth', () => {
   })
   const mobileAdvancedTools = computed(() => user.value?.user_metadata?.scoutr_mobile_advanced_tools === true)
 
-  async function savePreference(data: { scoutr_bio: string } | { scoutr_mobile_advanced_tools: boolean }) {
+  const mapColor = computed(() => normalizeMapColor(user.value?.user_metadata?.scoutr_map_color))
+
+  async function savePreference(data: { scoutr_bio: string } | { scoutr_mobile_advanced_tools: boolean } | { scoutr_map_color: string }) {
+    if ('scoutr_map_color' in data) data = { scoutr_map_color: normalizeMapColor(data.scoutr_map_color) }
     const uid = user.value?.id
     if (!uid) return false
     try {
@@ -213,7 +217,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     user, loading, error, loginWithProvider, logout, fetchUser, isLoginOpen, isLogged, setSessionUser,
-    username, profileStatus, profileError, savingUsername, hasUsername, needsUsername, editingUsername, bio, mobileAdvancedTools, savePreference,
+    username, profileStatus, profileError, savingUsername, hasUsername, needsUsername, editingUsername, bio, mobileAdvancedTools, mapColor, savePreference,
     startEditingUsername, stopEditingUsername, saveUsername, retryProfile, publicAuthors, loadPublicAuthor,
   }
 })

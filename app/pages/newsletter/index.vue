@@ -34,6 +34,23 @@ type Release = {
 const releases: Release[] = [
   {
     date: '31 December 2026',
+    version: '1.3.0',
+    groups: [
+      {
+        title: 'Updated world map',
+        details: [
+          'Explore the new globe with improved zoom and selection of smaller islands.',
+          'Customize your map color in your account settings.',
+        ],
+      },
+      {
+        title: 'Added destinations',
+        details: ['Explore Hawaii and La Réunion separately in All metas and Scout.'],
+      },
+    ],
+  },
+  {
+    date: '31 December 2026',
     version: '1.2.0',
     groups: [
       {

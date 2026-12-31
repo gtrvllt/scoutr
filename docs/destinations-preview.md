@@ -14,7 +14,9 @@ store FR/RE or US/US-HI respectively. Existing RE codes remain readable.
 A country-only clue is never automatically reassigned to an island.
 
 The SQL in docs/migrations/009-destinations.sql is for a disposable database
-first. Compare the seed against app/data/countries.ts before deployment.
+first. Its curated seed matches app/data/countries.ts; existing meta country codes
+outside that catalogue are preserved using the countries table. The transaction
+refuses to complete if a non-null legacy country code remains unassigned.
 Review old FR/US locations that fall on the islands before publishing.
 Check existing database constraints, policies and triggers in staging.
 No production migration is part of this preview.
