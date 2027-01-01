@@ -33,6 +33,16 @@ type Release = {
 
 const releases: Release[] = [
   {
+    date: '1 January 2027',
+    version: '1.5.2',
+    groups: [
+      {
+        title: 'Improved mobile navigation',
+        details: ['Scroll through the full country list on mobile, even while searching.'],
+      },
+    ],
+  },
+  {
     date: '31 December 2026',
     version: '1.5.1',
     groups: [
