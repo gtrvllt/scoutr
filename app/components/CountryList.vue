@@ -67,7 +67,10 @@ const route = useRoute()
 watch(() => route.path, () => countryListStore.setIsCountryListOpen(false))
 watch(isCountryListOpen, (open) => {
   if (open) {
-    nextTick(() => searchInputRef.value?.focus())
+    // Opening the drawer on a phone must not summon the keyboard or shrink its viewport.
+    if (typeof window !== 'undefined' && !window.matchMedia('(max-width: 900px), (pointer: coarse)').matches) {
+      nextTick(() => searchInputRef.value?.focus({ preventScroll: true }))
+    }
   } else {
     search.value = ''
   }
@@ -81,12 +84,26 @@ const handleDocumentPointerDown = (event: PointerEvent) => {
   closeCountryList()
 }
 
+// Mobile browser chrome and the onscreen keyboard can obscure the layout viewport.
+const syncDrawerViewport = () => {
+  const viewport = window.visualViewport
+  const bottom = viewport ? viewport.height + viewport.offsetTop : window.innerHeight
+  panelRef.value?.style.setProperty('--country-list-visible-bottom', `${bottom}px`)
+}
+
 onMounted(() => {
   document.addEventListener('pointerdown', handleDocumentPointerDown)
+  syncDrawerViewport()
+  window.addEventListener('resize', syncDrawerViewport)
+  window.visualViewport?.addEventListener('resize', syncDrawerViewport)
+  window.visualViewport?.addEventListener('scroll', syncDrawerViewport)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('pointerdown', handleDocumentPointerDown)
+  window.removeEventListener('resize', syncDrawerViewport)
+  window.visualViewport?.removeEventListener('resize', syncDrawerViewport)
+  window.visualViewport?.removeEventListener('scroll', syncDrawerViewport)
 })
 
 const toggleCountryList = () => countryListStore.toggle()
@@ -132,10 +149,12 @@ const handlePanelClick = () => {
   display: flex;
   flex-direction: column;
   height: 100%;
+  min-height: 0;
   background-color: white;
 }
 
 .country-list-search {
+  flex-shrink: 0;
   padding: 1.25rem 1.5rem 0.75rem;
 }
 
@@ -168,16 +187,19 @@ const handlePanelClick = () => {
 .country-list-items {
   margin: 0;
   list-style: none;
-  padding: 0 0 1.5rem 0;
+  padding: 0 0 calc(1.5rem + env(safe-area-inset-bottom, 0px)) 0;
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
 }
 
 .country-list-item {
-  /* padding: 0 1.5rem; */
+  flex-shrink: 0;
   width: 100%;
 }
 
@@ -293,7 +315,16 @@ const handlePanelClick = () => {
     top: auto;
     height: 44px;
   }
-  .country-list-panel { position: fixed; top: 70px; bottom: 0; left: 0; }
+  .country-list-panel {
+    position: fixed;
+    top: 70px;
+    bottom: auto;
+    left: 0;
+    height: calc(100vh - 70px);
+    height: max(0px, calc(min(100dvh, var(--country-list-visible-bottom, 100dvh)) - 70px));
+  }
+  /* Avoid Safari zooming into the search field when the keyboard opens. */
+  .country-list-search-input { font-size: 16px; }
   .country-list-item a { min-height: 44px; }
   .country-list-toggle { height: 44px; width: 44px; opacity: 1; }
   .country-list-toggle:not(.open) {
